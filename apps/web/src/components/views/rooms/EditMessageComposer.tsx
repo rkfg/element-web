@@ -21,7 +21,7 @@ import { _t } from "../../../languageHandler";
 import dis from "../../../dispatcher/dispatcher";
 import EditorModel from "../../../editor/model";
 import { getCaretOffsetAndText } from "../../../editor/dom";
-import { htmlSerializeIfNeeded, textSerialize, containsEmote, stripEmoteCommand } from "../../../editor/serialize";
+import { htmlSerializeIfNeeded, textSerialize, containsEmote, stripEmoteCommand, hasCustomEmoji, htmlSerialize } from "../../../editor/serialize";
 import { findEditableEvent } from "../../../utils/EventUtils";
 import { parseEvent } from "../../../editor/deserialize";
 import { CommandPartCreator, type Part, type PartCreator, type SerializedPart } from "../../../editor/parts";
@@ -38,6 +38,7 @@ import SettingsStore from "../../../settings/SettingsStore";
 import { withMatrixClientHOC, type MatrixClientProps } from "../../../contexts/MatrixClientContext";
 import RoomContext from "../../../contexts/RoomContext";
 import { ComposerType } from "../../../dispatcher/payloads/ComposerInsertPayload";
+import type { CustomEmojiInsertPayload } from "../../../dispatcher/payloads/CustomEmojiInsertPayload";
 import { getSlashCommand, isSlashCommand, runSlashCommand, shouldSendAnyway } from "../../../editor/commands";
 import { KeyBindingAction } from "../../../accessibility/KeyboardShortcuts";
 import { PosthogAnalytics } from "../../../PosthogAnalytics";
@@ -69,14 +70,25 @@ export function createEditContent(
         "m.new_content": newContent,
     };
 
-    const formattedBody = htmlSerializeIfNeeded(model, {
-        useMarkdown: SettingsStore.getValue("MessageComposerInput.useMarkdown"),
-    });
-    if (formattedBody) {
+    // Check if the message contains custom emoji parts
+    const hasCustomEmojis = hasCustomEmoji(model);
+
+    if (hasCustomEmojis) {
+        // Send as m.html with HTML serialization for custom emoji support
         newContent.format = "org.matrix.custom.html";
-        newContent.formatted_body = formattedBody;
+        newContent.formatted_body = htmlSerialize(model);
         contentBody.format = newContent.format;
-        contentBody.formatted_body = `* ${formattedBody}`;
+        contentBody.formatted_body = `* ${newContent.formatted_body}`;
+    } else {
+        const formattedBody = htmlSerializeIfNeeded(model, {
+            useMarkdown: SettingsStore.getValue("MessageComposerInput.useMarkdown"),
+        });
+        if (formattedBody) {
+            newContent.format = "org.matrix.custom.html";
+            newContent.formatted_body = formattedBody;
+            contentBody.format = newContent.format;
+            contentBody.formatted_body = `* ${formattedBody}`;
+        }
     }
 
     // Build the mentions properties for both the content and new_content.
@@ -440,6 +452,11 @@ class EditMessageComposer extends React.Component<IEditMessageComposerProps, ISt
             } else if (payload.text) {
                 this.editorRef.current?.insertPlaintext(payload.text);
             }
+        } else if (payload.action === Action.CustomEmojiInsert) {
+            if (payload.timelineRenderingType !== this.context.timelineRenderingType) return;
+            if (payload.composerType !== ComposerType.Edit) return;
+
+            this.editorRef.current?.insertCustomEmoji(payload.shortcode, payload.url);
         } else if (payload.action === Action.FocusEditMessageComposer) {
             this.editorRef.current.focus();
         }

@@ -123,10 +123,42 @@ class ReactionPicker extends React.Component<IProps, IState> {
         return true;
     };
 
+    private onChooseCustomEmoji = (shortcode: string, url: string): boolean => {
+        // Add reaction for custom emoji using the mxc:// URL as the reaction key
+        const myReactions = this.getReactions();
+        if (myReactions.hasOwnProperty(url)) {
+            if (this.props.mxEvent.isRedacted() || !this.context.canSelfRedact) return false;
+
+            MatrixClientPeg.safeGet().redactEvent(this.props.mxEvent.getRoomId()!, myReactions[url]);
+            dis.dispatch<FocusComposerPayload>({
+                action: Action.FocusAComposer,
+                context: this.context.timelineRenderingType,
+            });
+            return false;
+        } else {
+            MatrixClientPeg.safeGet().sendEvent(this.props.mxEvent.getRoomId()!, EventType.Reaction, {
+                "m.relates_to": {
+                    rel_type: RelationType.Annotation,
+                    event_id: this.props.mxEvent.getId()!,
+                    key: url,
+                },
+                shortcode,
+            });
+            dis.dispatch({ action: "message_sent" });
+            dis.dispatch<FocusComposerPayload>({
+                action: Action.FocusAComposer,
+                context: this.context.timelineRenderingType,
+            });
+            return true;
+        }
+    };
+
     public render(): React.ReactNode {
         return (
             <EmojiPicker
+                roomId={this.props.mxEvent.getRoomId()}
                 onChoose={this.onChoose}
+                onChooseCustomEmoji={this.onChooseCustomEmoji}
                 isEmojiDisabled={this.isEmojiDisabled}
                 onFinished={this.props.onFinished}
                 selectedEmojis={this.state.selectedEmojis}

@@ -18,12 +18,13 @@ import * as Avatar from "../Avatar";
 import defaultDispatcher from "../dispatcher/dispatcher";
 import { Action } from "../dispatcher/actions";
 import SettingsStore from "../settings/SettingsStore";
+import { SdkContextClass } from "../contexts/SDKContext";
 import { getFirstGrapheme, graphemeSegmenter } from "../utils/strings";
 
 const REGIONAL_EMOJI_SEPARATOR = String.fromCodePoint(0x200b);
 
 interface ISerializedPart {
-    type: Type.Plain | Type.Newline | Type.Emoji | Type.Command | Type.PillCandidate;
+    type: Type.Plain | Type.Newline | Type.Emoji | Type.Command | Type.PillCandidate | Type.CustomEmoji;
     text: string;
 }
 
@@ -44,6 +45,7 @@ export enum Type {
     RoomPill = "room-pill",
     AtRoomPill = "at-room-pill",
     PillCandidate = "pill-candidate",
+    CustomEmoji = "custom-emoji",
 }
 
 interface IBasePart {
@@ -417,6 +419,82 @@ export class EmojiPart extends BasePart implements IBasePart {
     }
 }
 
+export class CustomEmojiPart extends BasePart implements IBasePart {
+    public readonly url: string;
+
+    public constructor(
+        shortcode: string,
+        url: string,
+    ) {
+        super(`:${shortcode}:`);
+        this.url = url;
+    }
+
+    protected acceptsInsertion(chr: string): boolean {
+        return false;
+    }
+
+    protected acceptsRemoval(position: number, chr: string): boolean {
+        return false;
+    }
+
+    private get displayUrl(): string {
+        // Convert mxc:// URL to HTTP URL for CSP compatibility
+        const mxcMatch = this.url.match(/^mxc:\/\/(.*?)\/(.+)$/);
+        if (mxcMatch) {
+            return `https://${mxcMatch[1]}/_matrix/media/v3/download/${mxcMatch[1]}/${mxcMatch[2]}`;
+        }
+        return this.url;
+    }
+
+    public toDOMNode(): Node {
+        const span = document.createElement("span");
+        span.className = "mx_CustomEmoji";
+        span.setAttribute("contentEditable", "false");
+        const img = document.createElement("img");
+        img.src = this.displayUrl;
+        img.alt = this.text;
+        img.style.width = "20px";
+        img.style.height = "20px";
+        img.style.objectFit = "contain";
+        img.onerror = () => {
+            img.style.display = "none";
+            const fallback = document.createTextNode(this.text);
+            span.appendChild(fallback);
+        };
+        span.appendChild(img);
+        // Add a hidden span for caret positioning (like EmojiPart)
+        const hiddenSpan = document.createElement("span");
+        hiddenSpan.style.display = "none";
+        hiddenSpan.appendChild(document.createTextNode(this.text));
+        span.appendChild(hiddenSpan);
+        return span;
+    }
+
+    public updateDOMNode(node: HTMLElement): void {
+        const img = node.querySelector("img");
+        if (img) {
+            (img as HTMLImageElement).src = this.displayUrl;
+        }
+    }
+
+   public canUpdateDOMNode(node: Node): boolean {
+        return node.nodeType === Node.ELEMENT_NODE && (node as HTMLElement).classList.contains("mx_CustomEmoji");
+    }
+
+    public get type(): IBasePart["type"] {
+        return Type.CustomEmoji;
+    }
+
+    public get canEdit(): boolean {
+        return false;
+    }
+
+   public get acceptsCaret(): boolean {
+        return true;
+    }
+}
+
 class RoomPillPart extends PillPart {
     public constructor(
         resourceId: string,
@@ -569,6 +647,10 @@ export class PartCreator {
         this.autoCompleteCreator.create = autoCompleteCreator(this);
     }
 
+    public customEmoji(shortcode: string, url: string): CustomEmojiPart {
+        return new CustomEmojiPart(shortcode, url);
+    }
+
     public createPartForInput(input: string, partIndex: number, inputType?: string): Part {
         switch (input[0]) {
             case "#":
@@ -606,6 +688,8 @@ export class PartCreator {
                 return part.resourceId ? this.roomPill(part.resourceId) : undefined;
             case Type.UserPill:
                 return part.resourceId ? this.userPill(part.text, part.resourceId) : undefined;
+            case Type.CustomEmoji:
+                return this.deserializeCustomEmoji(part.text);
         }
     }
 
@@ -644,6 +728,19 @@ export class PartCreator {
     public userPill(displayName: string, userId: string): UserPillPart {
         const member = this.room.getMember(userId);
         return new UserPillPart(userId, displayName, member || undefined);
+    }
+
+    private deserializeCustomEmoji(text: string): Part {
+        const room = this.room;
+        if (!room) return this.plain(text);
+
+        const store = SdkContextClass.instance.customEmojiStore;
+        const shortcode = text.replace(/^:|:$/g, "");
+        const url = store.getCustomEmojiUrlForShortcode(room.roomId, shortcode);
+        if (url) {
+            return this.customEmoji(shortcode, url);
+        }
+        return this.plain(text);
     }
 
     private static isRegionalIndicator(c: string): boolean {

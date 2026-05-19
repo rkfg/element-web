@@ -18,8 +18,10 @@ import AutoHideScrollbar from "../../structures/AutoHideScrollbar";
 import Header from "./Header";
 import Search from "./Search";
 import Preview from "./Preview";
+import PreviewCustomEmoji from "./PreviewCustomEmoji";
 import QuickReactions from "./QuickReactions";
 import Category, { type CategoryKey, type ICategory } from "./Category";
+import CustomEmojiCategory from "./CustomEmojiCategory";
 import { filterBoolean } from "../../../utils/arrays";
 import {
     type IAction as RovingAction,
@@ -29,6 +31,14 @@ import {
 } from "../../../accessibility/RovingTabIndex";
 import { Key } from "../../../Keyboard";
 import { type ButtonEvent } from "../elements/AccessibleButton";
+import { mediaFromMxc } from "../../../customisations/Media";
+import SettingsStore from "../../../settings/SettingsStore";
+import { SdkContextClass } from "../../../contexts/SDKContext";
+import { UPDATE_EVENT } from "../../../stores/AsyncStore";
+import defaultDispatcher from "../../../dispatcher/dispatcher";
+import { Action } from "../../../dispatcher/actions";
+import { type CustomEmojiInsertPayload } from "../../../dispatcher/payloads/CustomEmojiInsertPayload";
+import { TimelineRenderingType } from "../../../contexts/RoomContext";
 
 export const CATEGORY_HEADER_HEIGHT = 20;
 export const EMOJI_HEIGHT = 35;
@@ -36,9 +46,27 @@ export const EMOJIS_PER_ROW = 8;
 
 const ZERO_WIDTH_JOINER = "\u200D";
 
-interface IProps {
+export interface ICustomEmojiItem {
+    shortcode: string;
+    url: string;
+    body?: string;
+    displayUrl?: string;
+}
+
+export interface IEmojiPickerProps {
+    roomId?: string;
     selectedEmojis?: Set<string>;
     onChoose(unicode: string): boolean;
+    onChooseCustomEmoji?(shortcode: string, url: string): boolean;
+    onFinished(): void;
+    isEmojiDisabled?: (unicode: string) => boolean;
+}
+
+interface IProps {
+    roomId?: string;
+    selectedEmojis?: Set<string>;
+    onChoose(unicode: string): boolean;
+    onChooseCustomEmoji?(shortcode: string, url: string): boolean;
     onFinished(): void;
     isEmojiDisabled?: (unicode: string) => boolean;
 }
@@ -53,12 +81,16 @@ interface IState {
     viewportHeight: number;
     // Track if user has interacted with arrow keys or search
     showHighlight: boolean;
+    previewCustomEmoji?: ICustomEmojiItem;
+    customEmojisLoaded: boolean;
 }
 
 class EmojiPicker extends React.Component<IProps, IState> {
     private readonly recentlyUsed: IEmoji[];
     private readonly memoizedDataByCategory: Record<CategoryKey, IEmoji[]>;
     private readonly categories: ICategory[];
+    private readonly customEmojis: ICustomEmojiItem[];
+    private customEmojiListener?: () => void;
 
     private scrollRef = React.createRef<AutoHideScrollbar<"div">>();
 
@@ -70,6 +102,7 @@ class EmojiPicker extends React.Component<IProps, IState> {
             scrollTop: 0,
             viewportHeight: 280,
             showHighlight: false,
+            customEmojisLoaded: false,
         };
 
         // Convert recent emoji characters to emoji data, removing unknowns and duplicates
@@ -79,8 +112,70 @@ class EmojiPicker extends React.Component<IProps, IState> {
             ...DATA_BY_CATEGORY,
         };
 
-        const hasRecentlyUsed = this.recentlyUsed.length > 0;
+  // Load custom emoji if room ID is provided and feature is enabled
+        this.customEmojis = [];
+        const featureEnabled = SettingsStore.getValue("feature_custom_emoji");
+        if (featureEnabled && props.roomId) {
+            this.loadCustomEmojis(props.roomId);
+            this.setupCustomEmojiListener(props.roomId);
+        }
+        this.categories = this.buildCategories();
+    }
 
+private async loadCustomEmojis(roomId: string): Promise<void> {
+        const store = await SdkContextClass.instance.customEmojiStore;
+        const emojis = store.getCustomEmojiForRoom(roomId);
+        this.customEmojis = emojis.map((customItem: { shortcode: string; url: string; body?: string }) => ({
+            shortcode: customItem.shortcode,
+            url: customItem.url,
+            displayUrl: mediaFromMxc(customItem.url).srcHttp,
+            body: customItem.body,
+        }));
+        // Update the category config to include custom emoji category
+        this.categories = this.buildCategories();
+        this.setState({ customEmojisLoaded: true });
+    }
+
+    private setupCustomEmojiListener(roomId: string): void {
+        this.customEmojiListener = () => {
+            const store = SdkContextClass.instance.customEmojiStore;
+            const emojis = store.getCustomEmojiForRoom(roomId);
+            this.customEmojis = emojis.map((customItem: { shortcode: string; url: string; body?: string }) => ({
+                shortcode: customItem.shortcode,
+                url: customItem.url,
+                displayUrl: mediaFromMxc(customItem.url).srcHttp,
+                body: customItem.body,
+            }));
+            this.categories = this.buildCategories();
+            this.setState({ customEmojisLoaded: true });
+        };
+        SdkContextClass.instance.customEmojiStore.addListener(UPDATE_EVENT, this.customEmojiListener);
+    }
+
+    private setupCustomEmojiListener(roomId: string): void {
+        this.customEmojiListener = () => {
+            const store = SdkContextClass.instance.customEmojiStore;
+            const emojis = store.getCustomEmojiForRoom(roomId);
+            this.customEmojis = emojis.map((customItem: { shortcode: string; url: string; body?: string }) => ({
+                shortcode: customItem.shortcode,
+                url: customItem.url,
+                displayUrl: mediaFromMxc(customItem.url).srcHttp,
+                body: customItem.body,
+            }));
+            this.categories = this.buildCategories();
+            this.setState({ customEmojisLoaded: true });
+        };
+        SdkContextClass.instance.customEmojiStore.addListener(UPDATE_EVENT, this.customEmojiListener);
+    }
+
+    public componentWillUnmount(): void {
+        if (this.customEmojiListener) {
+            SdkContextClass.instance.customEmojiStore.removeListener(UPDATE_EVENT, this.customEmojiListener);
+        }
+    }
+
+    private buildCategories(): ICategory[] {
+        const hasRecentlyUsed = this.recentlyUsed.length > 0;
         const categoryConfig: Pick<ICategory, "id" | "name" | "emoji">[] = [
             { id: "recent", name: _t("emoji|category_frequently_used"), emoji: "🕒" },
             { id: "people", name: _t("emoji|category_smileys_people"), emoji: "😀" },
@@ -91,9 +186,10 @@ class EmojiPicker extends React.Component<IProps, IState> {
             { id: "objects", name: _t("emoji|category_objects"), emoji: "💡" },
             { id: "symbols", name: _t("emoji|category_symbols"), emoji: "⁉️" },
             { id: "flags", name: _t("emoji|category_flags"), emoji: "🏁" },
+            ...(this.customEmojis.length > 0 ? [{ id: "custom" as CategoryKey, name: _t("emoji|category_custom"), emoji: "✨" }] : []),
         ];
 
-        this.categories = categoryConfig.map((config) => {
+        return categoryConfig.map((config) => {
             let isEnabled = true;
             let isVisible = false;
             let firstVisible = false;
@@ -372,6 +468,45 @@ class EmojiPicker extends React.Component<IProps, IState> {
         }
     };
 
+    private onClickCustomEmoji = (emoji: ICustomEmojiItem): void => {
+        // Use the original mxc:// URL for the CustomEmojiPart
+        if (this.props.onChooseCustomEmoji) {
+            this.props.onChooseCustomEmoji(emoji.shortcode, emoji.url);
+        } else {
+            // Fall back to dispatching CustomEmojiInsert action for regular composer
+            defaultDispatcher.dispatch<CustomEmojiInsertPayload>({
+                action: Action.CustomEmojiInsert,
+                timelineRenderingType: TimelineRenderingType.Room,
+                shortcode: emoji.shortcode,
+                url: emoji.url,
+            });
+        }
+        recent.add(`:${emoji.shortcode}:`);
+        this.props.onFinished();
+    };
+
+    private onHoverCustomEmoji = (emoji: ICustomEmojiItem): void => {
+        this.setState({
+            previewCustomEmoji: emoji,
+        });
+    };
+
+    private onHoverCustomEmojiEnd = (): void => {
+        this.setState({
+            previewCustomEmoji: undefined,
+        });
+    };
+
+    private filterCustomEmojis(categoryId: string): ICustomEmojiItem[] {
+        const filter = this.state.filter;
+        if (!filter) {
+            return this.customEmojis;
+        }
+        return this.customEmojis.filter((emoji) =>
+            emoji.shortcode.toLowerCase().includes(filter.toLowerCase())
+        );
+    }
+
     private static categoryHeightForEmojiCount(count: number): number {
         if (count === 0) {
             return 0;
@@ -406,7 +541,29 @@ class EmojiPicker extends React.Component<IProps, IState> {
                                 ref={this.scrollRef}
                                 onScroll={this.onScroll}
                             >
-                                {this.categories.map((category) => {
+                               {this.categories.map((category) => {
+                                    if (category.id === "custom") {
+                                        if (this.customEmojis.length === 0) return null;
+                                        const customEmojis = this.filterCustomEmojis(category.id);
+                                        if (customEmojis.length === 0) return null;
+                                        const customCategoryElement = (
+                                            <CustomEmojiCategory
+                                                key={category.id}
+                                                id={category.id}
+                                                name={category.name}
+                                                heightBefore={heightBefore}
+                                                viewportHeight={this.state.viewportHeight}
+                                                scrollTop={this.state.scrollTop}
+                                                emojis={customEmojis}
+                                                onClick={this.onClickCustomEmoji}
+                                                onMouseEnter={this.onHoverCustomEmoji}
+                                                onMouseLeave={this.onHoverCustomEmojiEnd}
+                                            />
+                                        );
+                                        const height = EmojiPicker.categoryHeightForEmojiCount(customEmojis.length);
+                                        heightBefore += height;
+                                        return customCategoryElement;
+                                    }
                                     const emojis = this.memoizedDataByCategory[category.id];
                                     const categoryElement = (
                                         <Category
@@ -429,7 +586,9 @@ class EmojiPicker extends React.Component<IProps, IState> {
                                     return categoryElement;
                                 })}
                             </AutoHideScrollbar>
-                            {this.state.previewEmoji ? (
+                            {this.state.previewCustomEmoji ? (
+                                <PreviewCustomEmoji emoji={this.state.previewCustomEmoji} />
+                            ) : this.state.previewEmoji ? (
                                 <Preview emoji={this.state.previewEmoji} />
                             ) : (
                                 <QuickReactions

@@ -12,6 +12,7 @@ import { type MenuProps } from "../../../../structures/ContextMenu";
 import { EmojiButton } from "../../EmojiButton";
 import dis from "../../../../../dispatcher/dispatcher";
 import { type ComposerInsertPayload } from "../../../../../dispatcher/payloads/ComposerInsertPayload";
+import type { CustomEmojiInsertPayload } from "../../../../../dispatcher/payloads/CustomEmojiInsertPayload";
 import { Action } from "../../../../../dispatcher/actions";
 import { useScopedRoomContext } from "../../../../../contexts/ScopedRoomContext.tsx";
 
@@ -21,15 +22,28 @@ interface EmojiProps {
 
 export function Emoji({ menuPosition }: EmojiProps): JSX.Element {
     const roomContext = useScopedRoomContext("timelineRenderingType");
+    const { room } = useScopedRoomContext("room");
 
     return (
         <EmojiButton
             menuPosition={menuPosition}
+            roomId={room?.roomId}
             addEmoji={(emoji) => {
+                // Dispatch ComposerInsert action for regular emoji
                 dis.dispatch<ComposerInsertPayload>({
                     action: Action.ComposerInsert,
                     text: emoji,
                     timelineRenderingType: roomContext.timelineRenderingType,
+                });
+                return true;
+            }}
+            addCustomEmoji={(shortcode, url) => {
+                // Dispatch CustomEmojiInsert action for custom emoji
+                dis.dispatch<CustomEmojiInsertPayload>({
+                    action: Action.CustomEmojiInsert,
+                    timelineRenderingType: roomContext.timelineRenderingType,
+                    shortcode,
+                    url,
                 });
                 return true;
             }}

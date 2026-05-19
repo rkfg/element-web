@@ -31,12 +31,12 @@ import dis from "../../../dispatcher/dispatcher";
 import EditorModel from "../../../editor/model";
 import {
     containsEmote,
-    htmlSerializeIfNeeded,
-    startsWith,
-    stripEmoteCommand,
-    stripPrefix,
     textSerialize,
+    hasCustomEmoji,
+    htmlSerialize,
+    startsWith,
     unescapeMessage,
+    htmlSerializeIfNeeded,
 } from "../../../editor/serialize";
 import BasicMessageComposer, { REGEX_EMOTICON } from "./BasicMessageComposer";
 import { CommandPartCreator, type Part, type PartCreator, type SerializedPart } from "../../../editor/parts";
@@ -55,6 +55,7 @@ import { decorateStartSendingTime, sendRoundTripMetric } from "../../../sendTime
 import RoomContext, { TimelineRenderingType } from "../../../contexts/RoomContext";
 import DocumentPosition from "../../../editor/position";
 import { ComposerType } from "../../../dispatcher/payloads/ComposerInsertPayload";
+import type { CustomEmojiInsertPayload } from "../../../dispatcher/payloads/CustomEmojiInsertPayload";
 import { getSlashCommand, isSlashCommand, runSlashCommand, shouldSendAnyway } from "../../../editor/commands";
 import { KeyBindingAction } from "../../../accessibility/KeyboardShortcuts";
 import { PosthogAnalytics } from "../../../PosthogAnalytics";
@@ -92,12 +93,22 @@ export function createMessageContent(
         msgtype: isEmote ? MsgType.Emote : MsgType.Text,
         body: body,
     };
-    const formattedBody = htmlSerializeIfNeeded(model, {
-        useMarkdown: SettingsStore.getValue("MessageComposerInput.useMarkdown"),
-    });
-    if (formattedBody) {
+
+    // Check if the message contains custom emoji parts
+    const hasCustomEmojis = hasCustomEmoji(model);
+
+    if (hasCustomEmojis) {
+        // Send as m.html with HTML serialization for custom emoji support
         content.format = "org.matrix.custom.html";
-        content.formatted_body = formattedBody;
+        content.formatted_body = htmlSerialize(model);
+    } else {
+        const formattedBody = htmlSerializeIfNeeded(model, {
+            useMarkdown: SettingsStore.getValue("MessageComposerInput.useMarkdown"),
+        });
+        if (formattedBody) {
+            content.format = "org.matrix.custom.html";
+            content.formatted_body = formattedBody;
+        }
     }
 
     // Build the mentions property and add it to the event content.
@@ -558,6 +569,11 @@ export class SendMessageComposer extends React.Component<ISendMessageComposerPro
                 } else if (payload.text) {
                     this.editorRef.current?.insertPlaintext(payload.text);
                 }
+                break;
+            case Action.CustomEmojiInsert:
+                if (payload.timelineRenderingType !== this.context.timelineRenderingType) break;
+
+                this.editorRef.current?.insertCustomEmoji(payload.shortcode, payload.url);
                 break;
         }
     };

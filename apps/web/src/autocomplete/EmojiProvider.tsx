@@ -25,12 +25,17 @@ import SettingsStore from "../settings/SettingsStore";
 import { type TimelineRenderingType } from "../contexts/RoomContext";
 import * as recent from "../emojipicker/recent";
 import { filterBoolean } from "../utils/arrays";
+import { mediaFromMxc } from "../customisations/Media";
+import { SdkContextClass } from "../contexts/SDKContext";
 
 const LIMIT = 20;
 
 // Match for ascii-style ";-)" emoticons or ":wink:" shortcodes provided by emojibase
 // anchored to only match from the start of parts otherwise it'll show emoji suggestions whilst typing matrix IDs
 const EMOJI_REGEX = new RegExp("(" + EMOTICON_REGEX.source + "|(?:^|\\s):[+-\\w]*:?)$", "g");
+
+// Regex for matching custom emoji shortcodes: :shortcode or :shortcode: format
+const CUSTOM_EMOJI_REGEX = /(?::[a-zA-Z0-9_-]+:?)$/;
 
 interface ISortedEmoji {
     emoji: Emoji;
@@ -68,13 +73,22 @@ function colonsTrimmed(str: string): string {
     return str.replace(/^:(.*?):?$/, "$1");
 }
 
+export interface ICustomEmojiCompletion extends ICompletion {
+    isCustomEmoji: true;
+    shortcode: string;
+    url: string;
+    body?: string;
+}
+
 export default class EmojiProvider extends AutocompleteProvider {
     public matcher: QueryMatcher<ISortedEmoji>;
     public nameMatcher: QueryMatcher<ISortedEmoji>;
     private readonly recentlyUsed: Emoji[];
+    public readonly room: Room;
 
     public constructor(room: Room, renderingType?: TimelineRenderingType) {
         super({ commandRegex: EMOJI_REGEX, renderingType });
+        this.room = room;
         this.matcher = new QueryMatcher<ISortedEmoji>(SORTED_EMOJI, {
             keys: [],
             funcs: [(o) => o.emoji.shortcodes.map((s) => `:${s}:`)],
@@ -102,6 +116,33 @@ export default class EmojiProvider extends AutocompleteProvider {
 
         let completions: ISortedEmoji[] = [];
         const { command, range } = this.getCurrentCommand(query, selection);
+
+        // Check if this is a custom emoji shortcode pattern
+        if (command && CUSTOM_EMOJI_REGEX.test(command[0])) {
+            const trimmedMatch = colonsTrimmed(command[0]);
+            if (trimmedMatch.length > 0) {
+                const store = await SdkContextClass.instance.customEmojiStore;
+                const url = store.getCustomEmojiForRoom(this.room.roomId).find(
+                    (item: { shortcode: string; url: string }) => item.shortcode === trimmedMatch,
+                )?.url;
+                if (url) {
+                    const displayUrl = mediaFromMxc(url).srcHttp || url;
+                    const customCompletion: ICustomEmojiCompletion = {
+                        completion: trimmedMatch,
+                        isCustomEmoji: true,
+                        shortcode: trimmedMatch,
+                        url: url,
+                        range: range!,
+                        component: (
+                            <PillCompletion title={`:${trimmedMatch}:`} aria-label={trimmedMatch}>
+                                <img src={displayUrl} alt={trimmedMatch} style={{ width: 24, height: 24, objectFit: "contain" }} />
+                            </PillCompletion>
+                        ),
+                    };
+                    return [customCompletion];
+                }
+            }
+        }
 
         if (command && command[0].length > 2) {
             const matchedString = command[0];

@@ -920,4 +920,25 @@ export default class BasicMessageEditor extends React.Component<IProps, IState> 
             return model.positionForOffset(caret.offset + addedLen, true);
         });
     }
+
+    public insertCustomEmoji(shortcode: string, url: string): void {
+        this.modifiedFlag = true;
+        const { model } = this.props;
+        const { partCreator } = model;
+        const caret = this.getCaret();
+        const position = model.positionForOffset(caret.offset, caret.atNodeEnd);
+        model.transform(() => {
+            const parts = [partCreator.customEmoji(shortcode, url)];
+            const addedLen = model.insert(parts, position);
+            return model.positionForOffset(caret.offset + addedLen, true);
+        });
+    }
+
+    public insertMention(userId: string): void {
+        // TODO: implement mention insertion
+    }
+
+    public insertQuotedMessage(event: MatrixEvent): void {
+        // TODO: implement quoted message insertion
+    }
 }

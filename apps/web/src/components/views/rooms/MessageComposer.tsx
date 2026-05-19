@@ -39,6 +39,7 @@ import type ResizeNotifier from "../../../utils/ResizeNotifier";
 import { E2EStatus } from "../../../utils/ShieldUtils";
 import SendMessageComposer, { type SendMessageComposer as SendMessageComposerClass } from "./SendMessageComposer";
 import { type ComposerInsertPayload } from "../../../dispatcher/payloads/ComposerInsertPayload";
+import type { CustomEmojiInsertPayload } from "../../../dispatcher/payloads/CustomEmojiInsertPayload";
 import { Action } from "../../../dispatcher/actions";
 import type EditorModel from "../../../editor/model";
 import UIStore, { UI_EVENTS } from "../../../stores/UIStore";
@@ -390,6 +391,16 @@ export class MessageComposer extends React.Component<IProps, IState> {
         return true;
     };
 
+    private addCustomEmoji = (shortcode: string, url: string): boolean => {
+        dis.dispatch<CustomEmojiInsertPayload>({
+            action: Action.CustomEmojiInsert,
+            timelineRenderingType: this.context.timelineRenderingType,
+            shortcode,
+            url,
+        });
+        return true;
+    };
+
     private sendMessage = async (): Promise<void> => {
         if (this.state.haveRecording && this.voiceRecordingButton.current) {
             // There shouldn't be any text message to send when a voice recording is active, so
@@ -688,6 +699,7 @@ export class MessageComposer extends React.Component<IProps, IState> {
                             {canSendMessages && (
                                 <MessageComposerButtons
                                     addEmoji={this.addEmoji}
+                                    addCustomEmoji={this.addCustomEmoji}
                                     haveRecording={this.state.haveRecording}
                                     isMenuOpen={this.state.isMenuOpen}
                                     isStickerPickerOpen={this.state.isStickerPickerOpen}

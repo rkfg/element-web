@@ -27,6 +27,7 @@ export function mdSerialize(model: EditorModel): string {
             case Type.Command:
             case Type.PillCandidate:
             case Type.AtRoomPill:
+            case Type.CustomEmoji:
                 return html + part.text;
             case Type.RoomPill: {
                 const url = makeGenericPermalink(part.resourceId, true);
@@ -41,6 +42,42 @@ export function mdSerialize(model: EditorModel): string {
                 // Escape square brackets and backslashes; convert newlines to HTML
                 const title = part.text.replace(/[[\\\]]/g, (c) => "\\" + c).replace(/\n/g, "<br>");
                 return html + `[${title}](${url})`;
+            }
+        }
+    }, "");
+}
+
+export function htmlSerialize(model: EditorModel): string {
+    return model.parts.reduce((html, part) => {
+        switch (part.type) {
+            case Type.Newline:
+                return html + "\n";
+            case Type.Plain:
+            case Type.Emoji:
+            case Type.Command:
+            case Type.PillCandidate:
+            case Type.AtRoomPill:
+                return html + escapeHtml(part.text);
+            case Type.CustomEmoji:
+                // Cast to CustomEmojiPart to access the url property
+                const customPart = part as { type: Type.CustomEmoji; text: string; url: string };
+                // Get the shortcode without colons for alt/title
+                const shortcode = customPart.text.replace(/^:|:$/g, "");
+                // Use original mxc:// URL for formatted_body (like Cinny)
+                return html + `<img data-mx-emoticon src="${escapeHtml(customPart.url)}" alt="${escapeHtml(shortcode)}" title="${escapeHtml(shortcode)}" height="32" />`;
+            case Type.RoomPill: {
+                const url = makeGenericPermalink(part.resourceId, true);
+                // Escape square brackets and backslashes
+                // Here we use the resourceId for compatibility with non-rich text clients
+                // See https://github.com/vector-im/element-web/issues/16660
+                const title = escapeHtml(part.resourceId).replace(/[[\\\]]/g, (c) => "\\" + c);
+                return html + `<a href="${url}">${title}</a>`;
+            }
+            case Type.UserPill: {
+                const url = makeGenericPermalink(part.resourceId, true);
+                // Escape square brackets and backslashes; convert newlines to HTML
+                const title = escapeHtml(part.text).replace(/[[\\\]]/g, (c) => "\\" + c).replace(/\n/g, "<br>");
+                return html + `<a href="${url}">${title}</a>`;
             }
         }
     }, "");
@@ -180,6 +217,8 @@ export function textSerialize(model: EditorModel): string {
                 return text + `${part.resourceId}`;
             case Type.UserPill:
                 return text + `${part.text}`;
+            case Type.CustomEmoji:
+                return text + part.text;
         }
     }, "");
 }
@@ -188,6 +227,10 @@ export function containsEmote(model: EditorModel): boolean {
     const hasCommand = startsWith(model, "/me ", false);
     const hasArgument = model.parts[0]?.text?.length > 4 || model.parts.length > 1;
     return hasCommand && hasArgument;
+}
+
+export function hasCustomEmoji(model: EditorModel): boolean {
+    return model.parts.some((part) => part.type === Type.CustomEmoji);
 }
 
 export function startsWith(model: EditorModel, prefix: string, caseSensitive = true): boolean {

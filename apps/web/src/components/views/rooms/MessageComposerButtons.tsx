@@ -47,6 +47,7 @@ import { useRoomUploadViewModel } from "../../../viewmodels/room/RoomUploadViewM
 
 interface IProps {
     addEmoji: (emoji: string) => boolean;
+    addCustomEmoji?: (shortcode: string, url: string) => boolean;
     haveRecording: boolean;
     isMenuOpen: boolean;
     isStickerPickerOpen: boolean;
@@ -88,7 +89,7 @@ const MessageComposerButtons: React.FC<IProps> = (props: IProps) => {
                     onClick={props.onComposerModeClick}
                 />
             ) : (
-                emojiButton(props)
+                emojiButton(props, room)
             ),
         ];
         moreButtons = [
@@ -115,7 +116,7 @@ const MessageComposerButtons: React.FC<IProps> = (props: IProps) => {
                     onClick={props.onComposerModeClick}
                 />
             ) : (
-                emojiButton(props)
+                emojiButton(props, room)
             ),
             <UploadButton key="upload" vm={roomUploadVM} />,
         ];
@@ -164,13 +165,15 @@ const MessageComposerButtons: React.FC<IProps> = (props: IProps) => {
     );
 };
 
-function emojiButton(props: IProps): ReactElement {
+function emojiButton(props: IProps, room: Room): ReactElement {
     return (
         <EmojiButton
             key="emoji_button"
             addEmoji={props.addEmoji}
+            addCustomEmoji={props.addCustomEmoji}
             menuPosition={props.menuPosition}
             className="mx_MessageComposer_button"
+            roomId={room.roomId}
         />
     );
 }

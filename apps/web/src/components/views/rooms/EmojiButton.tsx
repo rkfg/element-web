@@ -18,11 +18,13 @@ import { OverflowMenuContext } from "./MessageComposerButtons";
 
 interface IEmojiButtonProps {
     addEmoji: (unicode: string) => boolean;
+    addCustomEmoji?: (shortcode: string, url: string) => boolean;
     menuPosition?: MenuProps;
     className?: string;
+    roomId?: string;
 }
 
-export function EmojiButton({ addEmoji, menuPosition, className }: IEmojiButtonProps): JSX.Element {
+export function EmojiButton({ addEmoji, addCustomEmoji, menuPosition, className, roomId }: IEmojiButtonProps): JSX.Element {
     const overflowMenuCloser = useContext(OverflowMenuContext);
     const [menuDisplayed, button, openMenu, closeMenu] = useContextMenu();
 
@@ -36,7 +38,12 @@ export function EmojiButton({ addEmoji, menuPosition, className }: IEmojiButtonP
 
         contextMenu = (
             <ContextMenu {...position} onFinished={onFinished} managed={false} focusLock>
-                <EmojiPicker onChoose={addEmoji} onFinished={onFinished} />
+                <EmojiPicker
+                    roomId={roomId}
+                    onChoose={addEmoji}
+                    onChooseCustomEmoji={addCustomEmoji}
+                    onFinished={onFinished}
+                />
             </ContextMenu>
         );
     }

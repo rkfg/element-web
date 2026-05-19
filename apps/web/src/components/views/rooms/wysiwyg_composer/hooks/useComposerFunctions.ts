@@ -16,6 +16,7 @@ export function useComposerFunctions(
 ): {
     clear(): void;
     insertText(text: string): void;
+    insertCustomEmoji(shortcode: string, url: string): void;
 } {
     return useMemo(
         () => ({
@@ -39,6 +40,30 @@ export function useComposerFunctions(
                         focusOffset: focusOffset + text.length,
                         isForward: true,
                     });
+                    setContent(ref.current.innerHTML);
+                }
+            },
+            insertCustomEmoji: (shortcode: string, url: string) => {
+                const selection = document.getSelection();
+
+                if (ref.current && selection && selection.rangeCount > 0) {
+                    const range = selection.getRangeAt(0);
+                    // Create an img element for the custom emoji
+                    const img = document.createElement("img");
+                    img.src = url;
+                    img.alt = shortcode;
+                    img.style.width = "20px";
+                    img.style.height = "20px";
+                    img.style.objectFit = "contain";
+                    img.style.border = "none";
+                    // Insert the img at the cursor position
+                    range.deleteContents();
+                    range.insertNode(img);
+                    // Move cursor after the img
+                    range.setStartAfter(img);
+                    range.setEndAfter(img);
+                    selection.removeAllRanges();
+                    selection.addRange(range);
                     setContent(ref.current.innerHTML);
                 }
             },

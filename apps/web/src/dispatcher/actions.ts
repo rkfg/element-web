@@ -196,6 +196,11 @@ export enum Action {
     ComposerInsert = "composer_insert",
 
     /**
+     * Inserts a custom emoji into the active composer. Should be used with CustomEmojiInsertPayload.
+     */
+    CustomEmojiInsert = "custom_emoji_insert",
+
+    /**
      * Inserts a file into a target composer.
      */
     ComposerFileInsert = "composer_insert_file",

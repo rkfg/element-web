@@ -7,7 +7,7 @@ Please see LICENSE files in the repository root for full details.
 */
 
 import type React from "react";
-import { type Part, type CommandPartCreator, type PartCreator } from "./parts";
+import { type Part, type CommandPartCreator, type PartCreator, type CustomEmojiPart } from "./parts";
 import type DocumentPosition from "./position";
 import { type ICompletion, type ISelectionRange } from "../autocomplete/Autocompleter";
 import type Autocomplete from "../components/views/rooms/Autocomplete";
@@ -26,7 +26,7 @@ export default class AutocompleteWrapperModel {
     private partIndex?: number;
 
     public constructor(
-        private updateCallback: UpdateCallback,
+        public updateCallback: UpdateCallback,
         private getAutocompleterComponent: GetAutocompleterComponent,
         private updateQuery: UpdateQuery,
         private partCreator: PartCreator | CommandPartCreator,
@@ -89,6 +89,9 @@ export default class AutocompleteWrapperModel {
     private partForCompletion(completion: ICompletion): Part[] {
         const { completionId } = completion;
         const text = completion.completion;
+        if (completion.isCustomEmoji && completion.url) {
+            return [this.partCreator.customEmoji(text, completion.url)];
+        }
         switch (completion.type) {
             case "room":
                 return [this.partCreator.roomPill(text, completionId), this.partCreator.plain(completion.suffix || "")];

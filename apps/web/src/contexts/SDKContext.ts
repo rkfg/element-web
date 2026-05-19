@@ -25,6 +25,7 @@ import { WidgetLayoutStore } from "../stores/widgets/WidgetLayoutStore";
 import { WidgetPermissionStore } from "../stores/widgets/WidgetPermissionStore";
 import { OidcClientStore } from "../stores/oidc/OidcClientStore";
 import WidgetStore from "../stores/WidgetStore";
+import { customEmojiStore } from "../stores/CustomEmojiStore";
 import ResizeNotifier from "../utils/ResizeNotifier";
 import { MultiRoomViewStore } from "../stores/MultiRoomViewStore";
 
@@ -69,6 +70,7 @@ export class SdkContextClass {
     protected _OidcClientStore?: OidcClientStore;
     protected _ResizeNotifier?: ResizeNotifier;
     protected _MultiRoomViewStore?: MultiRoomViewStore;
+    protected _CustomEmojiStore?: typeof customEmojiStore;
 
     /**
      * Automatically construct stores which need to be created eagerly so they can register with
@@ -191,6 +193,13 @@ export class SdkContextClass {
             this._MultiRoomViewStore = new MultiRoomViewStore(defaultDispatcher, this);
         }
         return this._MultiRoomViewStore;
+    }
+
+    public get customEmojiStore(): typeof customEmojiStore {
+        if (!this._CustomEmojiStore) {
+            this._CustomEmojiStore = customEmojiStore;
+        }
+        return this._CustomEmojiStore;
     }
 
     public onLoggedOut(): void {
