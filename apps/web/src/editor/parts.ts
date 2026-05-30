@@ -414,8 +414,8 @@ export class EmojiPart extends BasePart implements IBasePart {
         return false;
     }
 
-    public get acceptsCaret(): boolean {
-        return true;
+public get acceptsCaret(): boolean {
+        return false;
     }
 }
 
@@ -450,10 +450,15 @@ export class CustomEmojiPart extends BasePart implements IBasePart {
     public toDOMNode(): Node {
         const span = document.createElement("span");
         span.className = "mx_CustomEmoji";
-        span.setAttribute("contentEditable", "false");
+        // Add zero-width space text node FIRST (caret code finds it and positions caret at end = after emoji)
+        const textNode = document.createTextNode("\ufeff");
+        span.appendChild(textNode);
+        // Add img AFTER the text node
         const img = document.createElement("img");
         img.src = this.displayUrl;
-        img.alt = this.text;
+        // Set alt to shortcode without colons — dom.ts needs this to reconstruct the CustomEmojiPart text
+        const shortcode = this.text.replace(/^:|:$/g, "");
+        img.alt = shortcode;
         img.style.width = "20px";
         img.style.height = "20px";
         img.style.objectFit = "contain";
@@ -463,11 +468,6 @@ export class CustomEmojiPart extends BasePart implements IBasePart {
             span.appendChild(fallback);
         };
         span.appendChild(img);
-        // Add a hidden span for caret positioning (like EmojiPart)
-        const hiddenSpan = document.createElement("span");
-        hiddenSpan.style.display = "none";
-        hiddenSpan.appendChild(document.createTextNode(this.text));
-        span.appendChild(hiddenSpan);
         return span;
     }
 
@@ -478,7 +478,7 @@ export class CustomEmojiPart extends BasePart implements IBasePart {
         }
     }
 
-   public canUpdateDOMNode(node: Node): boolean {
+    public canUpdateDOMNode(node: Node): boolean {
         return node.nodeType === Node.ELEMENT_NODE && (node as HTMLElement).classList.contains("mx_CustomEmoji");
     }
 
@@ -491,7 +491,7 @@ export class CustomEmojiPart extends BasePart implements IBasePart {
     }
 
    public get acceptsCaret(): boolean {
-        return true;
+        return false;
     }
 }
 

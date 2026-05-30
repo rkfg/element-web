@@ -62,7 +62,7 @@ function hexEncode(str: string): string {
 class Category extends React.PureComponent<IProps> {
     private renderEmojiRow = (rowIndex: number): JSX.Element => {
         const { onClick, onMouseEnter, onMouseLeave, selectedEmojis, emojis } = this.props;
-        const emojisForRow = emojis.slice(rowIndex * 8, (rowIndex + 1) * 8);
+        const emojisForRow = emojis.slice(rowIndex * EMOJIS_PER_ROW, (rowIndex + 1) * EMOJIS_PER_ROW);
         return (
             <div key={rowIndex} role="row">
                 {emojisForRow.map((emoji) => (

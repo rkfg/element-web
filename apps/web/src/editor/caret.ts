@@ -78,9 +78,14 @@ function getNodeAndOffsetForPosition(
         focusNode = lineNode;
     } else {
         focusNode = lineNode.childNodes[nodeIndex];
-        // make sure we have a text node
-        if (focusNode.nodeType === Node.ELEMENT_NODE && focusNode.firstChild) {
-            focusNode = focusNode.firstChild;
+        // make sure we have a text node - try last child first for better caret positioning after emojis
+        if (focusNode.nodeType === Node.ELEMENT_NODE) {
+            if (focusNode.lastChild && focusNode.lastChild.nodeType === Node.TEXT_NODE) {
+                focusNode = focusNode.lastChild;
+            }
+            else if (focusNode.firstChild && focusNode.firstChild.nodeType === Node.TEXT_NODE) {
+                focusNode = focusNode.firstChild;
+            }
         }
     }
     return { node: focusNode, offset };

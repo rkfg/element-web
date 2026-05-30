@@ -137,6 +137,7 @@ function getTextAndOffsetToNode(
     let offsetToNode = 0;
     let foundNode = false;
     let text = "";
+    let pendingCustomEmojiText = "";
 
     function enterNodeCallback(node: Node): boolean {
         if (!foundNode) {
@@ -153,6 +154,13 @@ function getTextAndOffsetToNode(
                 offsetToNode += 1;
             }
             text += "\n";
+        }
+        // track CustomEmojiPart spans — shortcode will be added when leaving the span
+        if (node instanceof HTMLElement && node.className === "mx_CustomEmoji") {
+            const img = node.querySelector("img");
+            if (img && img.alt) {
+                pendingCustomEmojiText = ":" + img.alt + ":";
+            }
         }
         const nodeText = node.nodeType === Node.TEXT_NODE && getTextNodeValue(node);
         if (nodeText) {
@@ -179,6 +187,20 @@ function getTextAndOffsetToNode(
                 offsetToNode += 1;
             }
         }
+        // for CustomEmojiPart spans, add the shortcode text unless there's a fallback text node
+        if (node instanceof HTMLElement && node.className === "mx_CustomEmoji" && pendingCustomEmojiText) {
+            const textNodes = Array.from(node.childNodes).filter(
+                n => n.nodeType === Node.TEXT_NODE && n.textContent && n.textContent !== CARET_NODE_CHAR,
+            );
+            if (textNodes.length === 0) {
+                // no fallback text node — add shortcode from img.alt to match model.text
+                if (!foundNode) {
+                    offsetToNode += pendingCustomEmojiText.length;
+                }
+                text += pendingCustomEmojiText;
+            }
+            pendingCustomEmojiText = "";
+        }
     }
 
     walkDOMDepthFirst(editor, enterNodeCallback, leaveNodeCallback);
@@ -203,7 +225,16 @@ function getTextNodeValue(node: Node): string {
         }
     }
 
+    // filter out BOM for CustomEmojiPart spans — it's a caret positioning marker, not actual text
+    if (isCustomEmojiPart(node.parentElement) && nodeText === CARET_NODE_CHAR) {
+        return "";
+    }
+
     return nodeText;
+}
+
+function isCustomEmojiPart(node: Node | null): node is HTMLElement {
+    return !!node && node instanceof HTMLElement && node.className === "mx_CustomEmoji";
 }
 
 export function getRangeForSelection(editor: HTMLDivElement, model: EditorModel, selection: Selection): Range {

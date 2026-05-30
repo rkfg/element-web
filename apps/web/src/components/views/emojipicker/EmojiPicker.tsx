@@ -42,7 +42,7 @@ import { TimelineRenderingType } from "../../../contexts/RoomContext";
 
 export const CATEGORY_HEADER_HEIGHT = 20;
 export const EMOJI_HEIGHT = 35;
-export const EMOJIS_PER_ROW = 8;
+export const EMOJIS_PER_ROW = 9;
 
 const ZERO_WIDTH_JOINER = "\u200D";
 

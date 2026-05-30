@@ -20,7 +20,7 @@ class PreviewCustomEmoji extends React.PureComponent<IProps> {
                 <h2 className="mx_EmojiPicker_quick_header mx_EmojiPicker_category_label">
                     <span className="mx_EmojiPicker_name">{this.props.emoji.shortcode}</span>
                     <span className="mx_EmojiPicker_shortcode">
-                        :{this.props.emoji.shortcode}:
+                        {this.props.emoji.shortcode}
                     </span>
                 </h2>
                 <div className="mx_EmojiPicker_preview" aria-hidden="true">
