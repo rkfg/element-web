@@ -50,7 +50,7 @@ export enum Type {
 
 interface IBasePart {
     text: string;
-    type: Type.Plain | Type.Newline | Type.Emoji;
+    type: Type.Plain | Type.Newline | Type.Emoji | Type.CustomEmoji;
     canEdit: boolean;
     acceptsCaret: boolean;
 
@@ -450,6 +450,8 @@ export class CustomEmojiPart extends BasePart implements IBasePart {
     public toDOMNode(): Node {
         const span = document.createElement("span");
         span.className = "mx_CustomEmoji";
+        // Prevent browser from restructuring DOM when typing after the emoji
+        span.setAttribute("contentEditable", "false");
         // Add zero-width space text node FIRST (caret code finds it and positions caret at end = after emoji)
         const textNode = document.createTextNode("\ufeff");
         span.appendChild(textNode);
@@ -472,6 +474,7 @@ export class CustomEmojiPart extends BasePart implements IBasePart {
     }
 
     public updateDOMNode(node: HTMLElement): void {
+        node.setAttribute("contentEditable", "false");
         const img = node.querySelector("img");
         if (img) {
             (img as HTMLImageElement).src = this.displayUrl;

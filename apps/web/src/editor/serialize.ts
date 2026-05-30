@@ -59,8 +59,8 @@ export function htmlSerialize(model: EditorModel): string {
             case Type.AtRoomPill:
                 return html + escapeHtml(part.text);
             case Type.CustomEmoji:
-                // Cast to CustomEmojiPart to access the url property
-                const customPart = part as { type: Type.CustomEmoji; text: string; url: string };
+                // Cast through unknown to access the url property
+                const customPart = part as unknown as { type: Type.CustomEmoji; text: string; url: string };
                 // Get the shortcode without colons for alt/title
                 const shortcode = customPart.text.replace(/^:|:$/g, "");
                 // Use original mxc:// URL for formatted_body (like Cinny)

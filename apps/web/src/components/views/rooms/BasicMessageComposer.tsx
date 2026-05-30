@@ -377,6 +377,38 @@ export default class BasicMessageEditor extends React.Component<IProps, IState> 
         if (event.inputType === "insertFromPaste" && event.dataTransfer) {
             this.onPasteHandler(event, event.dataTransfer);
         }
+
+        // Handle backspace when the caret is right after a CustomEmojiPart
+        // The browser can't delete contentEditable="false" elements naturally,
+        // so we manually remove the CustomEmojiPart from the model.
+        if (event.inputType === "deleteContentBackward") {
+            const modelParts = this.props.model.parts;
+            const lastPart = modelParts[modelParts.length - 1];
+            if (lastPart && (lastPart as any).type === "custom-emoji") {
+                const caret = this.getCaret();
+                // Only handle if caret is at the end of the model (right after the emoji)
+                if (caret.offset === modelParts.map(p => p.text).join("").length) {
+                    // Manually remove the CustomEmojiPart from the model
+                    this.historyManager.ensureLastChangesPushed(this.props.model);
+                    this.modifiedFlag = true;
+                    const range = this.props.model.startRange(
+                        this.props.model.positionForOffset(caret.offset, true),
+                    );
+                    range.expandBackwardsWhile((index) => {
+                        const part = modelParts[index];
+                        return (part as any).type === "custom-emoji";
+                    });
+                    const removedLen = range.length;
+                    range.replace([]);
+                    const newCaret = this.props.model.positionForOffset(
+                        caret.offset - removedLen,
+                        true,
+                    );
+                    this.updateEditorState(newCaret, event.inputType);
+                    event.preventDefault();
+                }
+            }
+        }
     };
 
     private onInput = (event: Partial<InputEvent>): void => {
@@ -932,13 +964,5 @@ export default class BasicMessageEditor extends React.Component<IProps, IState> 
             const addedLen = model.insert(parts, position);
             return model.positionForOffset(caret.offset + addedLen, true);
         });
-    }
-
-    public insertMention(userId: string): void {
-        // TODO: implement mention insertion
-    }
-
-    public insertQuotedMessage(event: MatrixEvent): void {
-        // TODO: implement quoted message insertion
     }
 }
