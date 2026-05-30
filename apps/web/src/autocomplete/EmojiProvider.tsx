@@ -117,95 +117,108 @@ export default class EmojiProvider extends AutocompleteProvider {
         let completions: ISortedEmoji[] = [];
         const { command, range } = this.getCurrentCommand(query, selection);
 
+        let customCompletions: ICustomEmojiCompletion[] = [];
+
         // Check if this is a custom emoji shortcode pattern
         if (command && CUSTOM_EMOJI_REGEX.test(command[0])) {
             const trimmedMatch = colonsTrimmed(command[0]);
             if (trimmedMatch.length > 0) {
-                const store = await SdkContextClass.instance.customEmojiStore;
-                const url = store.getCustomEmojiForRoom(this.room.roomId).find(
-                    (item: { shortcode: string; url: string }) => item.shortcode === trimmedMatch,
-                )?.url;
-                if (url) {
+                const store = SdkContextClass.instance.customEmojiStore;
+                const allEmoji = store.getCustomEmojiForRoom(this.room.roomId);
+                const matchingEmoji = allEmoji.filter((item: { shortcode: string; url: string }) =>
+                    item.shortcode.startsWith(trimmedMatch),
+                );
+
+                customCompletions = matchingEmoji.map((emoji: { shortcode: string; url: string }) => {
+                    const url = emoji.url;
+                    const shortcode = emoji.shortcode;
                     const displayUrl = mediaFromMxc(url).srcHttp || url;
-                    const customCompletion: ICustomEmojiCompletion = {
-                        completion: trimmedMatch,
+                    return {
+                        completion: shortcode,
                         isCustomEmoji: true,
-                        shortcode: trimmedMatch,
+                        shortcode: shortcode,
                         url: url,
                         range: range!,
                         component: (
-                            <PillCompletion title={`:${trimmedMatch}:`} aria-label={trimmedMatch}>
-                                <img src={displayUrl} alt={trimmedMatch} style={{ width: 24, height: 24, objectFit: "contain" }} />
+                            <PillCompletion title={`:${shortcode}:`} aria-label={shortcode}>
+                                <img
+                                    src={displayUrl}
+                                    alt={shortcode}
+                                    style={{ width: 24, height: 24, objectFit: "contain" }}
+                                />
                             </PillCompletion>
                         ),
                     };
-                    return [customCompletion];
-                }
+                });
             }
         }
 
-        if (command && command[0].length > 2) {
+        if (command) {
             const matchedString = command[0];
-            completions = this.matcher.match(matchedString, limit);
+            if (matchedString.length > 2 || customCompletions.length > 0) {
+                completions = this.matcher.match(matchedString, limit);
 
-            // Do second match with shouldMatchWordsOnly in order to match against 'name'
-            completions = completions.concat(this.nameMatcher.match(matchedString));
+                // Do second match with shouldMatchWordsOnly in order to match against 'name'
+                completions = completions.concat(this.nameMatcher.match(matchedString));
 
-            const sorters: ListIteratee<ISortedEmoji>[] = [];
-            // make sure that emoticons come first
-            sorters.push((c) => score(matchedString, c.emoji.emoticon || ""));
+                const sorters: ListIteratee<ISortedEmoji>[] = [];
+                // make sure that emoticons come first
+                sorters.push((c) => score(matchedString, c.emoji.emoticon || ""));
 
-            // then sort by score (Infinity if matchedString not in shortcode)
-            sorters.push((c) => score(matchedString, c.emoji.shortcodes[0]));
-            // then sort by max score of all shortcodes, trim off the `:`
-            const trimmedMatch = colonsTrimmed(matchedString);
-            sorters.push((c) => Math.min(...c.emoji.shortcodes.map((s) => score(trimmedMatch, s))));
-            // If the matchedString is not empty, sort by length of shortcode. Example:
-            //  matchedString = ":bookmark"
-            //  completions = [":bookmark:", ":bookmark_tabs:", ...]
-            if (matchedString.length > 1) {
-                sorters.push((c) => c.emoji.shortcodes[0].length);
-            }
-            // Finally, sort by original ordering
-            sorters.push((c) => c._orderBy);
-            completions = sortBy<ISortedEmoji>(uniq(completions), sorters);
-
-            completions = completions.slice(0, LIMIT);
-
-            // Do a second sort to place emoji matching with frequently used one on top
-            const recentlyUsedAutocomplete: ISortedEmoji[] = [];
-            this.recentlyUsed.forEach((emoji) => {
-                if (emoji.shortcodes[0].indexOf(trimmedMatch) === 0) {
-                    recentlyUsedAutocomplete.push({ emoji: emoji, _orderBy: 0 });
+                // then sort by score (Infinity if matchedString not in shortcode)
+                sorters.push((c) => score(matchedString, c.emoji.shortcodes[0]));
+                // then sort by max score of all shortcodes, trim off the `:`
+                const trimmedMatch = colonsTrimmed(matchedString);
+                sorters.push((c) => Math.min(...c.emoji.shortcodes.map((s) => score(trimmedMatch, s))));
+                // If the matchedString is not empty, sort by length of shortcode. Example:
+                //  matchedString = ":bookmark"
+                //  completions = [":bookmark:", ":bookmark_tabs:", ...]
+                if (matchedString.length > 1) {
+                    sorters.push((c) => c.emoji.shortcodes[0].length);
                 }
-            });
+                // Finally, sort by original ordering
+                sorters.push((c) => c._orderBy);
+                completions = sortBy<ISortedEmoji>(uniq(completions), sorters);
 
-            //if there is an exact shortcode match in the frequently used emojis, it goes before everything
-            for (let i = 0; i < recentlyUsedAutocomplete.length; i++) {
-                if (recentlyUsedAutocomplete[i].emoji.shortcodes[0] === trimmedMatch) {
-                    const exactMatchEmoji = recentlyUsedAutocomplete[i];
-                    for (let j = i; j > 0; j--) {
-                        recentlyUsedAutocomplete[j] = recentlyUsedAutocomplete[j - 1];
+                completions = completions.slice(0, LIMIT);
+
+                // Do a second sort to place emoji matching with frequently used one on top
+                const recentlyUsedAutocomplete: ISortedEmoji[] = [];
+                this.recentlyUsed.forEach((emoji) => {
+                    if (emoji.shortcodes[0].indexOf(trimmedMatch) === 0) {
+                        recentlyUsedAutocomplete.push({ emoji: emoji, _orderBy: 0 });
                     }
-                    recentlyUsedAutocomplete[0] = exactMatchEmoji;
-                    break;
+                });
+
+                //if there is an exact shortcode match in the frequently used emojis, it goes before everything
+                for (let i = 0; i < recentlyUsedAutocomplete.length; i++) {
+                    if (recentlyUsedAutocomplete[i].emoji.shortcodes[0] === trimmedMatch) {
+                        const exactMatchEmoji = recentlyUsedAutocomplete[i];
+                        for (let j = i; j > 0; j--) {
+                            recentlyUsedAutocomplete[j] = recentlyUsedAutocomplete[j - 1];
+                        }
+                        recentlyUsedAutocomplete[0] = exactMatchEmoji;
+                        break;
+                    }
                 }
+
+                completions = recentlyUsedAutocomplete.concat(completions);
+                completions = uniqBy(completions, "emoji");
+
+                const regularCompletions = completions.map((c) => ({
+                    completion: c.emoji.unicode,
+                    component: (
+                        <PillCompletion title={`:${c.emoji.shortcodes[0]}:`} aria-label={c.emoji.unicode}>
+                            <span>{c.emoji.unicode}</span>
+                        </PillCompletion>
+                    ),
+                    range: range!,
+                }));
+
+                return uniqBy([...customCompletions, ...regularCompletions], "completion");
             }
-
-            completions = recentlyUsedAutocomplete.concat(completions);
-            completions = uniqBy(completions, "emoji");
-
-            return completions.map((c) => ({
-                completion: c.emoji.unicode,
-                component: (
-                    <PillCompletion title={`:${c.emoji.shortcodes[0]}:`} aria-label={c.emoji.unicode}>
-                        <span>{c.emoji.unicode}</span>
-                    </PillCompletion>
-                ),
-                range: range!,
-            }));
         }
-        return [];
+        return customCompletions;
     }
 
     public getName(): string {
