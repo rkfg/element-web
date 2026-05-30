@@ -16,22 +16,20 @@ interface IProps {
 class PreviewCustomEmoji extends React.PureComponent<IProps> {
     public render(): React.ReactNode {
         return (
-            <section className="mx_EmojiPicker_footer mx_EmojiPicker_category">
-                <h2 className="mx_EmojiPicker_quick_header mx_EmojiPicker_category_label">
-                    <span className="mx_EmojiPicker_name">{this.props.emoji.shortcode}</span>
-                    <span className="mx_EmojiPicker_shortcode">
-                        {this.props.emoji.shortcode}
-                    </span>
-                </h2>
-                <div className="mx_EmojiPicker_preview" aria-hidden="true">
-                    <img
-                        src={this.props.emoji.displayUrl || this.props.emoji.url}
-                        alt={this.props.emoji.shortcode}
-                        className="mx_EmojiPicker_preview_emoji"
-                        style={{ width: 64, height: 64, objectFit: "contain" }}
-                    />
+            <div className="mx_EmojiPicker_footer mx_EmojiPicker_preview">
+                <img
+                    src={this.props.emoji.displayUrl || this.props.emoji.url}
+                    alt={this.props.emoji.shortcode}
+                    className="mx_EmojiPicker_preview_emoji"
+                    style={{ width: 64, height: 64, objectFit: "contain" }}
+                />
+                <div className="mx_EmojiPicker_preview_text">
+                    <div className="mx_EmojiPicker_name mx_EmojiPicker_preview_name">
+                        {this.props.emoji.body || this.props.emoji.shortcode}
+                    </div>
+                    <div className="mx_EmojiPicker_shortcode">{this.props.emoji.shortcode}</div>
                 </div>
-            </section>
+            </div>
         );
     }
 }
