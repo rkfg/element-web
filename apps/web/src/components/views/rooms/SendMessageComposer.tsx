@@ -37,6 +37,8 @@ import {
     startsWith,
     unescapeMessage,
     htmlSerializeIfNeeded,
+    stripEmoteCommand,
+    stripPrefix,
 } from "../../../editor/serialize";
 import BasicMessageComposer, { REGEX_EMOTICON } from "./BasicMessageComposer";
 import { CommandPartCreator, type Part, type PartCreator, type SerializedPart } from "../../../editor/parts";
@@ -55,7 +57,6 @@ import { decorateStartSendingTime, sendRoundTripMetric } from "../../../sendTime
 import RoomContext, { TimelineRenderingType } from "../../../contexts/RoomContext";
 import DocumentPosition from "../../../editor/position";
 import { ComposerType } from "../../../dispatcher/payloads/ComposerInsertPayload";
-import type { CustomEmojiInsertPayload } from "../../../dispatcher/payloads/CustomEmojiInsertPayload";
 import { getSlashCommand, isSlashCommand, runSlashCommand, shouldSendAnyway } from "../../../editor/commands";
 import { KeyBindingAction } from "../../../accessibility/KeyboardShortcuts";
 import { PosthogAnalytics } from "../../../PosthogAnalytics";
