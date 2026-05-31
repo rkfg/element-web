@@ -378,6 +378,21 @@ private async loadCustomEmojis(roomId: string): Promise<void> {
 
         for (const cat of this.categories) {
             let emojis: IEmoji[];
+            // Custom emoji category is not in memoizedDataByCategory
+            if (cat.id === "custom") {
+                emojis = cat.enabled ? this.memoizedDataByCategory[cat.id] || this.customEmojis : [];
+                if (lcFilter !== "") {
+                    emojis = emojis.filter((emoji) =>
+                        emoji.shortcode.toLowerCase().includes(lcFilter.toLowerCase()),
+                    );
+                }
+                this.memoizedDataByCategory[cat.id] = emojis;
+                cat.enabled = emojis.length > 0;
+                if (cat.ref.current) {
+                    cat.ref.current.disabled = !cat.enabled;
+                }
+                continue;
+            }
             // If the new filter string includes the old filter string, we don't have to re-filter the whole dataset.
             if (lcFilter.includes(this.state.filter)) {
                 emojis = this.memoizedDataByCategory[cat.id];
