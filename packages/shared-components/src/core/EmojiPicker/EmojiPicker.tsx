@@ -35,7 +35,7 @@ import styles from "./EmojiPicker.module.css";
 const ZERO_WIDTH_JOINER = "\u200D";
 
 export const EMOJI_HEIGHT = 35;
-export const EMOJIS_PER_ROW = 8;
+export const EMOJIS_PER_ROW = 9;
 
 const CATEGORY_CONFIG: Category[] = [
     { id: "recent", untranslatedName: _td("emoji|category_frequently_used"), emoji: "🕒" },
