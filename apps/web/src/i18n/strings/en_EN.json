@@ -2520,8 +2520,6 @@
             "confirm_delete": "Confirm delete",
             "display_name": "Display name",
             "empty": "You have no custom emoji yet.",
-            "file_required": "Choose an image file first.",
-            "image_files": "Images",
             "my_subheading": "Emoji uploaded to your account; available to you in every room.",
             "my_title": "My emoji",
             "no_shared": "No room or global emoji packs are configured.",

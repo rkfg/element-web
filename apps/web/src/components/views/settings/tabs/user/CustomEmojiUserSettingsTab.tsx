@@ -199,9 +199,9 @@ function MyEmojiRow({ item }: IMyEmojiRowProps): JSX.Element {
     );
 }
 
-/** Derive the shortcode from a file name: no extension, spaces become underscores */
+/** Derive the shortcode from a file name: no extension, lowercased, spaces become underscores */
 function shortcodeFromFilename(name: string): string {
-    return name.replace(/\.[^.]+$/, "").trim().replace(/\s+/g, "_");
+    return name.replace(/\.[^.]+$/, "").trim().replace(/\s+/g, "_").toLowerCase();
 }
 
 /** Derive the display name from a file name: no extension, otherwise as typed */
@@ -210,23 +210,18 @@ function displayNameFromFilename(name: string): string {
 }
 
 /**
- * Form to upload one or more emoji into the user's own pack. The shortcode and
- * display name are derived from the file names; entries whose shortcode
- * already exists in the pack are skipped so re-uploading a pack is safe.
+ * Upload control for the user's own emoji pack: the button opens a file
+ * picker and the chosen files upload immediately. The shortcode and display
+ * name are derived from the file names; entries whose shortcode already
+ * exists in the pack are skipped so re-uploading a pack is safe.
  */
-function AddEmojiForm(): JSX.Element {
-    const fileInputId = useId();
-    const [files, setFiles] = useState<File[]>([]);
+function AddEmojiButton(): JSX.Element {
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState<string | undefined>(undefined);
     const [notice, setNotice] = useState<string | undefined>(undefined);
     const fileInputRef = useRef<HTMLInputElement>(null);
 
-    const onAdd = async (): Promise<void> => {
-        if (files.length === 0) {
-            setError(_t("settings|custom_emoji|file_required"));
-            return;
-        }
+    const onUpload = async (files: File[]): Promise<void> => {
         setBusy(true);
         setError(undefined);
         setNotice(undefined);
@@ -271,9 +266,6 @@ function AddEmojiForm(): JSX.Element {
             });
             await customEmojiStore.saveUserEmojiPack(images);
 
-            setFiles([]);
-            if (fileInputRef.current) fileInputRef.current.value = "";
-
             const messages: string[] = [];
             if (skipped.length > 0) {
                 messages.push(
@@ -293,32 +285,33 @@ function AddEmojiForm(): JSX.Element {
     };
 
     return (
-        <Form.Root
-            className="mx_CustomEmojiTab_form"
-            onSubmit={(ev) => {
-                ev.preventDefault();
-                ev.stopPropagation();
-            }}
-        >
-            <Form.Field name={`files-${fileInputId}`}>
-                <Label htmlFor={fileInputId}>{_t("settings|custom_emoji|image_files")}</Label>
-                <input
-                    id={fileInputId}
-                    ref={fileInputRef}
-                    type="file"
-                    accept="image/*"
-                    multiple
-                    onChange={(ev) => setFiles(Array.from(ev.target.files ?? []))}
-                />
-            </Form.Field>
-            {notice && <div className="mx_CustomEmojiTab_notice">{notice}</div>}
-            {error && <div className="mx_CustomEmojiTab_error">{error}</div>}
+        <div className="mx_CustomEmojiTab_form">
+            {/* Visually hidden; opened by the button so picking files is one step */}
+            <input
+                ref={fileInputRef}
+                className="mx_CustomEmojiTab_hiddenFileInput"
+                type="file"
+                accept="image/*"
+                multiple
+                onChange={(ev) => {
+                    const files = Array.from(ev.target.files ?? []);
+                    // Reset so picking the same files again still fires change
+                    if (fileInputRef.current) fileInputRef.current.value = "";
+                    if (files.length > 0) void onUpload(files);
+                }}
+            />
             <div>
-                <Button kind="primary" onClick={() => void onAdd()} disabled={busy}>
+                <Button
+                    kind="primary"
+                    onClick={() => fileInputRef.current?.click()}
+                    disabled={busy}
+                >
                     {_t("settings|custom_emoji|add")}
                 </Button>
             </div>
-        </Form.Root>
+            {notice && <div className="mx_CustomEmojiTab_notice">{notice}</div>}
+            {error && <div className="mx_CustomEmojiTab_error">{error}</div>}
+        </div>
     );
 }
 
@@ -338,7 +331,7 @@ export default function CustomEmojiUserSettingsTab(): JSX.Element {
                 heading={_t("settings|custom_emoji|my_title")}
                 subHeading={_t("settings|custom_emoji|my_subheading")}
             >
-                <AddEmojiForm />
+                <AddEmojiButton />
                 {myEmoji.length === 0 ? (
                     <p>{_t("settings|custom_emoji|empty")}</p>
                 ) : (

@@ -69,20 +69,20 @@ describe("<CustomEmojiUserSettingsTab />", () => {
         expect(screen.getByText("Blob")).toBeInTheDocument();
     });
 
-    it("uploads several files deriving shortcode and display name from file names", async () => {
-        render(<CustomEmojiUserSettingsTab />);
+    it("uploads several files deriving lowercased shortcode from file names", async () => {
+        const { container } = render(<CustomEmojiUserSettingsTab />);
 
-        await userEvent.upload(screen.getByLabelText("Images"), [
-            imageFile("cool cat.png"),
+        // Choosing files uploads immediately; no confirm button in between
+        await userEvent.upload(container.querySelector('input[type="file"]')!, [
+            imageFile("Cool Cat.PNG"),
             imageFile("party parrot.gif"),
         ]);
-        await userEvent.click(screen.getByRole("button", { name: "Add emoji" }));
 
         await waitFor(() => expect(storeMock.saveUserEmojiPack).toHaveBeenCalled());
         expect(storeMock.saveUserEmojiPack).toHaveBeenCalledWith({
             cool_cat: {
-                url: "mxc://example.org/cool cat.png",
-                body: "cool cat",
+                url: "mxc://example.org/Cool Cat.PNG",
+                body: "Cool Cat",
                 usage: ["emoticon"],
             },
             party_parrot: {
@@ -98,20 +98,20 @@ describe("<CustomEmojiUserSettingsTab />", () => {
             cool_cat: { url: "mxc://example.org/old" },
         });
 
-        render(<CustomEmojiUserSettingsTab />);
+        const { container } = render(<CustomEmojiUserSettingsTab />);
 
-        await userEvent.upload(screen.getByLabelText("Images"), [
+        await userEvent.upload(container.querySelector('input[type="file"]')!, [
             imageFile("cool cat.png"),
-            imageFile("new one.png"),
+            imageFile("New One.png"),
         ]);
-        await userEvent.click(screen.getByRole("button", { name: "Add emoji" }));
 
         await waitFor(() => expect(storeMock.saveUserEmojiPack).toHaveBeenCalled());
+        expect(uploadMock).toHaveBeenCalledTimes(1);
         expect(storeMock.saveUserEmojiPack).toHaveBeenCalledWith({
             cool_cat: { url: "mxc://example.org/old" },
             new_one: {
-                url: "mxc://example.org/new one.png",
-                body: "new one",
+                url: "mxc://example.org/New One.png",
+                body: "New One",
                 usage: ["emoticon"],
             },
         });
