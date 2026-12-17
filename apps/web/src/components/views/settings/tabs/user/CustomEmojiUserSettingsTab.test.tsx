@@ -9,7 +9,7 @@
 
 import React from "react";
 import { vi, describe, it, expect, beforeEach } from "vitest";
-import { render, screen, waitFor } from "test-utils-rtl";
+import { act, fireEvent, render, screen, waitFor } from "test-utils-rtl";
 import userEvent from "@testing-library/user-event";
 
 import CustomEmojiUserSettingsTab from "./CustomEmojiUserSettingsTab";
@@ -116,6 +116,29 @@ describe("<CustomEmojiUserSettingsTab />", () => {
             },
         });
         expect(screen.getByText("Skipped existing shortcodes: cool_cat")).toBeInTheDocument();
+    });
+
+    it("reverts the delete confirmation after the timeout", () => {
+        vi.useFakeTimers();
+        try {
+            storeMock.getUserEmojiItems.mockReturnValue([
+                { shortcode: "blobcat", url: "mxc://example.org/blobcat" },
+            ]);
+            storeMock.getUserEmojiPackImages.mockReturnValue({
+                blobcat: { url: "mxc://example.org/blobcat" },
+            });
+            render(<CustomEmojiUserSettingsTab />);
+
+            fireEvent.click(screen.getByRole("button", { name: "Delete" }));
+            expect(screen.getByRole("button", { name: "Confirm delete" })).toBeInTheDocument();
+
+            act(() => {
+                vi.advanceTimersByTime(5000);
+            });
+            expect(screen.getByRole("button", { name: "Delete" })).toBeInTheDocument();
+        } finally {
+            vi.useRealTimers();
+        }
     });
 
     it("saves a removal only after confirming delete", async () => {

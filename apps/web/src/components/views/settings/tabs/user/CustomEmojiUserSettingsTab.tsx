@@ -58,6 +58,9 @@ function EmojiPreview({ item }: IEmojiPreviewProps): JSX.Element {
     );
 }
 
+// How long the delete button stays in its confirmation state before reverting.
+const CONFIRM_DELETE_TIMEOUT_MS = 5000;
+
 interface IMyEmojiRowProps {
     item: CustomEmojiItem;
 }
@@ -75,6 +78,15 @@ function MyEmojiRow({ item }: IMyEmojiRowProps): JSX.Element {
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState<string | undefined>(undefined);
     const [confirmDelete, setConfirmDelete] = useState(false);
+
+    // The confirmation state must not linger: with many delete buttons on the
+    // page, a stale "confirm" would delete on a single click long after the
+    // user had a chance to change their mind.
+    useEffect(() => {
+        if (!confirmDelete) return;
+        const timer = setTimeout(() => setConfirmDelete(false), CONFIRM_DELETE_TIMEOUT_MS);
+        return () => clearTimeout(timer);
+    }, [confirmDelete]);
 
     const onSave = async (): Promise<void> => {
         const code = normalizeShortcode(shortcode);
