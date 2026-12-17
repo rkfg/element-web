@@ -199,46 +199,91 @@ function MyEmojiRow({ item }: IMyEmojiRowProps): JSX.Element {
     );
 }
 
+/** Derive the shortcode from a file name: no extension, spaces become underscores */
+function shortcodeFromFilename(name: string): string {
+    return name.replace(/\.[^.]+$/, "").trim().replace(/\s+/g, "_");
+}
+
+/** Derive the display name from a file name: no extension, otherwise as typed */
+function displayNameFromFilename(name: string): string {
+    return name.replace(/\.[^.]+$/, "").trim();
+}
+
 /**
- * Form to upload a new emoji into the user's own pack.
+ * Form to upload one or more emoji into the user's own pack. The shortcode and
+ * display name are derived from the file names; entries whose shortcode
+ * already exists in the pack are skipped so re-uploading a pack is safe.
  */
 function AddEmojiForm(): JSX.Element {
-    const shortcodeId = useId();
-    const bodyId = useId();
-    const [shortcode, setShortcode] = useState("");
-    const [body, setBody] = useState("");
-    const [file, setFile] = useState<File | undefined>(undefined);
+    const fileInputId = useId();
+    const [files, setFiles] = useState<File[]>([]);
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState<string | undefined>(undefined);
+    const [notice, setNotice] = useState<string | undefined>(undefined);
     const fileInputRef = useRef<HTMLInputElement>(null);
 
     const onAdd = async (): Promise<void> => {
-        const code = normalizeShortcode(shortcode);
-        if (!file) {
+        if (files.length === 0) {
             setError(_t("settings|custom_emoji|file_required"));
-            return;
-        }
-        if (!code) {
-            setError(_t("settings|custom_emoji|shortcode_required"));
             return;
         }
         setBusy(true);
         setError(undefined);
+        setNotice(undefined);
         try {
+            // The first file wins when several share a shortcode
+            const chosen = new Map<string, File>();
+            for (const file of files) {
+                const code = shortcodeFromFilename(file.name);
+                if (!code || chosen.has(code)) continue;
+                chosen.set(code, file);
+            }
+
             const images: PackImages = { ...customEmojiStore.getUserEmojiPackImages() };
-            if (images[code]) {
-                setError(_t("settings|custom_emoji|shortcode_exists"));
+            const skipped = Array.from(chosen.keys()).filter((code) => images[code]);
+            const toUpload = Array.from(chosen.keys()).filter((code) => !images[code]);
+
+            if (toUpload.length === 0) {
+                setNotice(_t("settings|custom_emoji|upload_skipped", { codes: skipped.join(", ") }));
                 return;
             }
-            const { content_uri } = await MatrixClientPeg.safeGet().uploadContent(file, {
-                name: file.name,
+
+            const results = await Promise.allSettled(
+                toUpload.map((code) => {
+                    const file = chosen.get(code)!;
+                    return MatrixClientPeg.safeGet().uploadContent(file, { name: file.name });
+                }),
+            );
+
+            const failed: string[] = [];
+            toUpload.forEach((code, index) => {
+                const result = results[index];
+                if (result.status === "rejected") {
+                    logger.error("Failed to upload custom emoji", result.reason);
+                    failed.push(code);
+                    return;
+                }
+                images[code] = {
+                    url: result.value.content_uri,
+                    body: displayNameFromFilename(chosen.get(code)!.name) || undefined,
+                    usage: [ImageUsage.Emoticon],
+                };
             });
-            images[code] = { url: content_uri, body: body || undefined, usage: [ImageUsage.Emoticon] };
             await customEmojiStore.saveUserEmojiPack(images);
-            setShortcode("");
-            setBody("");
-            setFile(undefined);
+
+            setFiles([]);
             if (fileInputRef.current) fileInputRef.current.value = "";
+
+            const messages: string[] = [];
+            if (skipped.length > 0) {
+                messages.push(
+                    _t("settings|custom_emoji|upload_skipped", { codes: skipped.join(", ") }),
+                );
+            }
+            if (failed.length > 0) {
+                messages.push(_t("settings|custom_emoji|upload_failed", { codes: failed.join(", ") }));
+            }
+            if (messages.length > 0) setNotice(messages.join(" "));
         } catch (e) {
             logger.error("Failed to add custom emoji", e);
             setError(_t("settings|custom_emoji|save_error"));
@@ -255,29 +300,18 @@ function AddEmojiForm(): JSX.Element {
                 ev.stopPropagation();
             }}
         >
-            <Form.Field name={`shortcode-${shortcodeId}`}>
-                <Label htmlFor={shortcodeId}>{_t("settings|custom_emoji|shortcode")}</Label>
-                <TextInput
-                    id={shortcodeId}
-                    value={shortcode}
-                    onChange={(ev) => setShortcode(ev.target.value)}
-                    placeholder="blobcat"
-                />
-            </Form.Field>
-            <Form.Field name={`body-${bodyId}`}>
-                <Label htmlFor={bodyId}>{_t("settings|custom_emoji|display_name")}</Label>
-                <TextInput id={bodyId} value={body} onChange={(ev) => setBody(ev.target.value)} />
-            </Form.Field>
-            <Form.Field name={`file-${shortcodeId}`}>
-                <Label htmlFor={`${shortcodeId}-file`}>{_t("settings|custom_emoji|image_file")}</Label>
+            <Form.Field name={`files-${fileInputId}`}>
+                <Label htmlFor={fileInputId}>{_t("settings|custom_emoji|image_files")}</Label>
                 <input
-                    id={`${shortcodeId}-file`}
+                    id={fileInputId}
                     ref={fileInputRef}
                     type="file"
                     accept="image/*"
-                    onChange={(ev) => setFile(ev.target.files?.[0])}
+                    multiple
+                    onChange={(ev) => setFiles(Array.from(ev.target.files ?? []))}
                 />
             </Form.Field>
+            {notice && <div className="mx_CustomEmojiTab_notice">{notice}</div>}
             {error && <div className="mx_CustomEmojiTab_error">{error}</div>}
             <div>
                 <Button kind="primary" onClick={() => void onAdd()} disabled={busy}>

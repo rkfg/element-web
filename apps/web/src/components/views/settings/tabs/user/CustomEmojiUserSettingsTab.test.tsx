@@ -9,7 +9,7 @@
 
 import React from "react";
 import { vi, describe, it, expect, beforeEach } from "vitest";
-import { render, screen } from "test-utils-rtl";
+import { render, screen, waitFor } from "test-utils-rtl";
 import userEvent from "@testing-library/user-event";
 
 import CustomEmojiUserSettingsTab from "./CustomEmojiUserSettingsTab";
@@ -23,13 +23,25 @@ const storeMock = vi.hoisted(() => ({
     saveUserEmojiPack: vi.fn(async () => {}),
 }));
 
+const uploadMock = vi.hoisted(() =>
+    vi.fn(async (file: File) => ({ content_uri: `mxc://example.org/${file.name}` })),
+);
+
 vi.mock("../../../../../stores/CustomEmojiStore", () => ({
     customEmojiStore: storeMock,
+}));
+
+vi.mock("../../../../../MatrixClientPeg", () => ({
+    MatrixClientPeg: { safeGet: () => ({ uploadContent: uploadMock }) },
 }));
 
 vi.mock("../../../../../customisations/Media", () => ({
     mediaFromMxc: () => ({ srcHttp: "https://example.org/media" }),
 }));
+
+function imageFile(name: string): File {
+    return new File(["x"], name, { type: "image/png" });
+}
 
 describe("<CustomEmojiUserSettingsTab />", () => {
     beforeEach(() => {
@@ -55,6 +67,55 @@ describe("<CustomEmojiUserSettingsTab />", () => {
 
         expect(screen.getByText(":blobcat:")).toBeInTheDocument();
         expect(screen.getByText("Blob")).toBeInTheDocument();
+    });
+
+    it("uploads several files deriving shortcode and display name from file names", async () => {
+        render(<CustomEmojiUserSettingsTab />);
+
+        await userEvent.upload(screen.getByLabelText("Images"), [
+            imageFile("cool cat.png"),
+            imageFile("party parrot.gif"),
+        ]);
+        await userEvent.click(screen.getByRole("button", { name: "Add emoji" }));
+
+        await waitFor(() => expect(storeMock.saveUserEmojiPack).toHaveBeenCalled());
+        expect(storeMock.saveUserEmojiPack).toHaveBeenCalledWith({
+            cool_cat: {
+                url: "mxc://example.org/cool cat.png",
+                body: "cool cat",
+                usage: ["emoticon"],
+            },
+            party_parrot: {
+                url: "mxc://example.org/party parrot.gif",
+                body: "party parrot",
+                usage: ["emoticon"],
+            },
+        });
+    });
+
+    it("skips files whose shortcode already exists in the pack", async () => {
+        storeMock.getUserEmojiPackImages.mockReturnValue({
+            cool_cat: { url: "mxc://example.org/old" },
+        });
+
+        render(<CustomEmojiUserSettingsTab />);
+
+        await userEvent.upload(screen.getByLabelText("Images"), [
+            imageFile("cool cat.png"),
+            imageFile("new one.png"),
+        ]);
+        await userEvent.click(screen.getByRole("button", { name: "Add emoji" }));
+
+        await waitFor(() => expect(storeMock.saveUserEmojiPack).toHaveBeenCalled());
+        expect(storeMock.saveUserEmojiPack).toHaveBeenCalledWith({
+            cool_cat: { url: "mxc://example.org/old" },
+            new_one: {
+                url: "mxc://example.org/new one.png",
+                body: "new one",
+                usage: ["emoticon"],
+            },
+        });
+        expect(screen.getByText("Skipped existing shortcodes: cool_cat")).toBeInTheDocument();
     });
 
     it("saves a removal only after confirming delete", async () => {

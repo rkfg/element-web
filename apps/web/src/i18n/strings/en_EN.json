@@ -2521,7 +2521,7 @@
             "display_name": "Display name",
             "empty": "You have no custom emoji yet.",
             "file_required": "Choose an image file first.",
-            "image_file": "Image",
+            "image_files": "Images",
             "my_subheading": "Emoji uploaded to your account; available to you in every room.",
             "my_title": "My emoji",
             "no_shared": "No room or global emoji packs are configured.",
@@ -2533,7 +2533,9 @@
             "shortcode": "Shortcode",
             "shortcode_exists": "An emoji with this shortcode already exists.",
             "shortcode_required": "Enter a shortcode.",
-            "tab_title": "Custom Emoji"
+            "tab_title": "Custom Emoji",
+            "upload_failed": "Uploads failed: %(codes)s",
+            "upload_skipped": "Skipped existing shortcodes: %(codes)s"
         },
         "disable_historical_profile": "Show current profile picture and name for users in message history",
         "discovery": {
