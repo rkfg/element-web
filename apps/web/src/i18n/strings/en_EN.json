@@ -2515,6 +2515,26 @@
         "big_emoji": "Enable big emoji in chat",
         "code_block_expand_default": "Expand code blocks by default",
         "code_block_line_numbers": "Show line numbers in code blocks",
+        "custom_emoji": {
+            "add": "Add emoji",
+            "confirm_delete": "Confirm delete",
+            "display_name": "Display name",
+            "empty": "You have no custom emoji yet.",
+            "file_required": "Choose an image file first.",
+            "image_file": "Image",
+            "my_subheading": "Emoji uploaded to your account; available to you in every room.",
+            "my_title": "My emoji",
+            "no_shared": "No room or global emoji packs are configured.",
+            "replace_image": "Replace image",
+            "save": "Save",
+            "save_error": "Something went wrong; see the console for details.",
+            "shared_subheading": "Emoji packs contributed by rooms and your global pack list.",
+            "shared_title": "Room and global packs",
+            "shortcode": "Shortcode",
+            "shortcode_exists": "An emoji with this shortcode already exists.",
+            "shortcode_required": "Enter a shortcode.",
+            "tab_title": "Custom Emoji"
+        },
         "disable_historical_profile": "Show current profile picture and name for users in message history",
         "discovery": {
             "title": "How to find you"

@@ -37,6 +37,8 @@ import PreferencesUserSettingsTab from "../settings/tabs/user/PreferencesUserSet
 import VoiceUserSettingsTab from "../settings/tabs/user/VoiceUserSettingsTab";
 import HelpUserSettingsTab from "../settings/tabs/user/HelpUserSettingsTab";
 import MjolnirUserSettingsTab from "../settings/tabs/user/MjolnirUserSettingsTab";
+import CustomEmojiUserSettingsTab from "../settings/tabs/user/CustomEmojiUserSettingsTab";
+import { ReactionIcon } from "@vector-im/compound-design-tokens/assets/web/icons";
 import { UIFeature } from "../../../settings/UIFeature";
 import BaseDialog from "./BaseDialog";
 import SidebarUserSettingsTab from "../settings/tabs/user/SidebarUserSettingsTab";
@@ -97,6 +99,8 @@ function titleForTabID(tabId: UserTab): React.ReactNode {
             return _t("settings|encryption|dialog_title", undefined, subs);
         case UserTab.Labs:
             return _t("settings|labs|dialog_title", undefined, subs);
+        case UserTab.CustomEmoji:
+            return _t("settings|custom_emoji|tab_title");
         case UserTab.Mjolnir:
             return _t("settings|labs_mjolnir|dialog_title", undefined, subs);
         case UserTab.Help:
@@ -107,6 +111,7 @@ function titleForTabID(tabId: UserTab): React.ReactNode {
 export default function UserSettingsDialog(props: IProps): JSX.Element {
     const voipEnabled = useSettingValue(UIFeature.Voip);
     const mjolnirEnabled = useSettingValue("feature_mjolnir");
+    const customEmojiEnabled = useSettingValue("feature_custom_emoji");
     // store these props in state as changing tabs back and forth should clear them
     const [showMsc4108QrCode, setShowMsc4108QrCode] = useState(props.showMsc4108QrCode);
     const [initialEncryptionState, setInitialEncryptionState] = useState(props.initialEncryptionState);
@@ -247,6 +252,17 @@ export default function UserSettingsDialog(props: IProps): JSX.Element {
         if (showLabsFlags() || SettingsStore.getFeatureSettingNames().some((k) => SettingsStore.getBetaInfo(k))) {
             tabs.push(
                 new Tab(UserTab.Labs, _td("common|labs"), <LabsIcon />, <LabsUserSettingsTab />, "UserSettingsLabs"),
+            );
+        }
+        if (customEmojiEnabled) {
+            tabs.push(
+                new Tab(
+                    UserTab.CustomEmoji,
+                    _td("settings|custom_emoji|tab_title"),
+                    <ReactionIcon />,
+                    <CustomEmojiUserSettingsTab />,
+                    undefined,
+                ),
             );
         }
         if (mjolnirEnabled) {

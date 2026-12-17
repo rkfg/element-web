@@ -37,7 +37,7 @@ export function useCustomEmojiItems(roomId: string | undefined): CustomEmojiItem
                     shortcode: emoji.shortcode,
                     url: emoji.url,
                     body: emoji.body,
-                    displayUrl: mediaFromMxc(emoji.url).srcHttp,
+                    displayUrl: mediaFromMxc(emoji.url).srcHttp ?? undefined,
                 })),
             );
         };

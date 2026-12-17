@@ -33,6 +33,9 @@ interface IEmoteRoomsContent {
 
 export class CustomEmojiStore extends AsyncStoreWithClient<Record<string, CustomEmojiItem[]>> {
     private userEmojiPack: CustomEmojiPack | undefined;
+    // The raw account-data images map, kept so the settings tab can edit and
+    // remove entries without losing fields the picker does not use.
+    private userEmojiImages: PackImages = {};
     private globalEmojiPacks: CustomEmojiPack[] = [];
     private roomEmojiPacks: Map<string, CustomEmojiPack[]> = new Map();
     private customEmojiByRoom: Record<string, CustomEmojiItem[]> = {};
@@ -73,11 +76,13 @@ export class CustomEmojiStore extends AsyncStoreWithClient<Record<string, Custom
         const event = this.matrixClient.getAccountData(ACCOUNT_DATA_USER_EMOJI_TYPE as keyof typeof this.matrixClient.getAccountData);
         const content = event?.getContent<IUserEmotesContent>();
         if (content?.images) {
+            this.userEmojiImages = content.images;
             this.userEmojiPack = this.createPackFromImages(
                 this.matrixClient.getUserId()!,
                 content.images,
             );
         } else {
+            this.userEmojiImages = {};
             this.userEmojiPack = undefined;
         }
         this.updateCache();
@@ -170,6 +175,7 @@ export class CustomEmojiStore extends AsyncStoreWithClient<Record<string, Custom
 
     private resetCustomEmoji(): void {
         this.userEmojiPack = undefined;
+        this.userEmojiImages = {};
         this.globalEmojiPacks = [];
         this.roomEmojiPacks.clear();
         this.customEmojiByRoom = {};
@@ -204,6 +210,54 @@ export class CustomEmojiStore extends AsyncStoreWithClient<Record<string, Custom
             items.push(...roomPacks.flatMap((p) => p.images));
         }
         return items;
+    }
+
+    /**
+     * The emoji in the user's own pack (im.ponies.user_emotes account data).
+     */
+    public getUserEmojiItems(): CustomEmojiItem[] {
+        return this.userEmojiPack?.images ?? [];
+    }
+
+    /**
+     * The raw image map of the user's own pack, for editing in the settings tab.
+     */
+    public getUserEmojiPackImages(): PackImages {
+        return this.userEmojiImages;
+    }
+
+    /**
+     * The emoji packs contributed by rooms and the global pack list, each with
+     * a display source, for read-only listing in the settings tab.
+     */
+    public getSharedEmojiPacks(): { source: string; roomId?: string; images: CustomEmojiItem[] }[] {
+        const packs: { source: string; roomId?: string; images: CustomEmojiItem[] }[] = [];
+        for (const [roomId, roomPacks] of this.roomEmojiPacks) {
+            for (const pack of roomPacks) {
+                packs.push({
+                    source: pack.meta?.display_name ?? pack.id,
+                    roomId,
+                    images: pack.images,
+                });
+            }
+        }
+        return packs;
+    }
+
+    /**
+     * Replace the user's own emoji pack. The account-data listener reloads the
+     * pack, so the picker and settings stay in sync.
+     */
+    public async saveUserEmojiPack(images: PackImages): Promise<void> {
+        if (!this.matrixClient) return;
+
+        // im.ponies.user_emotes is not among the SDK's typed account data events
+        const setAccountData = this.matrixClient.setAccountData as unknown as (
+            type: string,
+            content: { images: PackImages },
+        ) => Promise<unknown>;
+        await setAccountData.call(this.matrixClient, ACCOUNT_DATA_USER_EMOJI_TYPE, { images });
+        await this.loadUserEmojiPack();
     }
 
     public getCustomEmojiUrlForShortcode(roomId: string, shortcode: string): string | undefined {
