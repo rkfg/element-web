@@ -23,6 +23,25 @@ const ACCOUNT_DATA_USER_EMOJI_TYPE = "im.ponies.user_emotes";
 const ACCOUNT_DATA_GLOBAL_EMOJI_TYPE = "im.ponies.emote_rooms";
 const ROOM_EMOJI_TYPE = "m.room.emoji";
 
+/**
+ * Order custom emoji for display: those in `recentlyAdded` first (most recent
+ * first, so a freshly uploaded pack can be edited right away), everything else
+ * alphabetically by shortcode. Callers that want the boost keep the list in
+ * component state so it resets when the view unmounts; pass an empty list for
+ * purely alphabetical order.
+ */
+export function sortCustomEmojiItems(items: CustomEmojiItem[], recentlyAdded: string[]): CustomEmojiItem[] {
+    const ranks = new Map(recentlyAdded.map((code, index) => [code, index]));
+    return [...items].sort((a, b) => {
+        const rankA = ranks.get(a.shortcode);
+        const rankB = ranks.get(b.shortcode);
+        if (rankA !== undefined && rankB !== undefined) return rankB - rankA;
+        if (rankA !== undefined) return -1;
+        if (rankB !== undefined) return 1;
+        return a.shortcode.localeCompare(b.shortcode);
+    });
+}
+
 interface IEmoteRoomsContent {
     rooms?: Record<string, { configRoomId: string }>;
 }
@@ -209,14 +228,17 @@ export class CustomEmojiStore extends AsyncStoreWithClient<Record<string, Custom
         if (roomPacks) {
             items.push(...roomPacks.flatMap((p) => p.images));
         }
-        return items;
+        // The picker is always alphabetical; the session boost for freshly
+        // uploaded emoji is a settings-tab convenience only.
+        return sortCustomEmojiItems(items, []);
     }
 
     /**
-     * The emoji in the user's own pack (im.ponies.user_emotes account data).
+     * The emoji in the user's own pack (im.ponies.user_emotes account data),
+     * alphabetically by shortcode.
      */
     public getUserEmojiItems(): CustomEmojiItem[] {
-        return this.userEmojiPack?.images ?? [];
+        return sortCustomEmojiItems(this.userEmojiPack?.images ?? [], []);
     }
 
     /**

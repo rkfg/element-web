@@ -27,9 +27,13 @@ const uploadMock = vi.hoisted(() =>
     vi.fn(async (file: File) => ({ content_uri: `mxc://example.org/${file.name}` })),
 );
 
-vi.mock("../../../../../stores/CustomEmojiStore", () => ({
-    customEmojiStore: storeMock,
-}));
+vi.mock("../../../../../stores/CustomEmojiStore", async (importOriginal) => {
+    const actual = await importOriginal<typeof import("../../../../../stores/CustomEmojiStore")>();
+    return {
+        ...actual,
+        customEmojiStore: storeMock,
+    };
+});
 
 vi.mock("../../../../../MatrixClientPeg", () => ({
     MatrixClientPeg: { safeGet: () => ({ uploadContent: uploadMock }) },
@@ -116,6 +120,30 @@ describe("<CustomEmojiUserSettingsTab />", () => {
             },
         });
         expect(screen.getByText("Skipped existing shortcodes: cool_cat")).toBeInTheDocument();
+    });
+
+    it("shows uploads on top while open and alphabetically after remount", async () => {
+        storeMock.getUserEmojiItems.mockReturnValue([
+            { shortcode: "alpha", url: "mxc://example.org/alpha" },
+            { shortcode: "zeta", url: "mxc://example.org/zeta" },
+        ]);
+
+        const rowShortcodes = (root: HTMLElement): string[] =>
+            Array.from(root.querySelectorAll(".mx_CustomEmojiTab_row")).map(
+                (row) => row.querySelector(".mx_CustomEmojiTab_shortcode")?.textContent ?? "",
+            );
+
+        const first = render(<CustomEmojiUserSettingsTab />);
+        await userEvent.upload(first.container.querySelector('input[type="file"]')!, [
+            imageFile("zeta.png"),
+        ]);
+        await waitFor(() => expect(storeMock.saveUserEmojiPack).toHaveBeenCalled());
+        expect(rowShortcodes(first.container)[0]).toEqual(":zeta:");
+        first.unmount();
+
+        // A fresh mount has no upload memory: back to alphabetical order
+        const second = render(<CustomEmojiUserSettingsTab />);
+        expect(rowShortcodes(second.container)[0]).toEqual(":alpha:");
     });
 
     it("reverts the delete confirmation after the timeout", () => {

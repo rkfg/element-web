@@ -18,7 +18,7 @@ import {
     type PackImage,
     type PackImages,
 } from "../../../../../customisations/CustomEmoji";
-import { customEmojiStore } from "../../../../../stores/CustomEmojiStore";
+import { customEmojiStore, sortCustomEmojiItems } from "../../../../../stores/CustomEmojiStore";
 import { UPDATE_EVENT } from "../../../../../stores/AsyncStore";
 import SettingsTab from "../SettingsTab";
 import { SettingsSection } from "../../shared/SettingsSection";
@@ -221,13 +221,21 @@ function displayNameFromFilename(name: string): string {
     return name.replace(/\.[^.]+$/, "").trim();
 }
 
+interface IAddEmojiButtonProps {
+    /**
+     * Called with the shortcodes that were uploaded successfully, so the list
+     * can show them on top while the tab stays open.
+     */
+    onUploaded: (codes: string[]) => void;
+}
+
 /**
  * Upload control for the user's own emoji pack: the button opens a file
  * picker and the chosen files upload immediately. The shortcode and display
  * name are derived from the file names; entries whose shortcode already
  * exists in the pack are skipped so re-uploading a pack is safe.
  */
-function AddEmojiButton(): JSX.Element {
+function AddEmojiButton({ onUploaded }: IAddEmojiButtonProps): JSX.Element {
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState<string | undefined>(undefined);
     const [notice, setNotice] = useState<string | undefined>(undefined);
@@ -263,6 +271,7 @@ function AddEmojiButton(): JSX.Element {
             );
 
             const failed: string[] = [];
+            const uploaded: string[] = [];
             toUpload.forEach((code, index) => {
                 const result = results[index];
                 if (result.status === "rejected") {
@@ -275,7 +284,9 @@ function AddEmojiButton(): JSX.Element {
                     body: displayNameFromFilename(chosen.get(code)!.name) || undefined,
                     usage: [ImageUsage.Emoticon],
                 };
+                uploaded.push(code);
             });
+            onUploaded(uploaded);
             await customEmojiStore.saveUserEmojiPack(images);
 
             const messages: string[] = [];
@@ -334,7 +345,12 @@ function AddEmojiButton(): JSX.Element {
 export default function CustomEmojiUserSettingsTab(): JSX.Element {
     useCustomEmojiStoreUpdate();
 
-    const myEmoji = customEmojiStore.getUserEmojiItems();
+    // Uploads from this tab's lifetime go on top so a fresh pack can be edited
+    // right away; component state, so closing the dialog or switching tabs
+    // returns the list to plain alphabetical order.
+    const [recentlyAdded, setRecentlyAdded] = useState<string[]>([]);
+
+    const myEmoji = sortCustomEmojiItems(customEmojiStore.getUserEmojiItems(), recentlyAdded);
     const sharedPacks = customEmojiStore.getSharedEmojiPacks();
 
     return (
@@ -343,7 +359,7 @@ export default function CustomEmojiUserSettingsTab(): JSX.Element {
                 heading={_t("settings|custom_emoji|my_title")}
                 subHeading={_t("settings|custom_emoji|my_subheading")}
             >
-                <AddEmojiButton />
+                <AddEmojiButton onUploaded={(codes) => setRecentlyAdded((prev) => [...prev, ...codes])} />
                 {myEmoji.length === 0 ? (
                     <p>{_t("settings|custom_emoji|empty")}</p>
                 ) : (
