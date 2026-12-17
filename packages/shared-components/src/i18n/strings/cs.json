@@ -38,8 +38,10 @@
         "encryption_enabled": "Šifrování povoleno",
         "loading": "Načítání…",
         "options": "Možnosti",
-        "preferences": "Předvolby",
-        "state_encryption_enabled": "Experimentální šifrování stavu povoleno"
+        "preferences": "Předvolby"
+    },
+    "devtools": {
+        "toggle_event": "přepnout událost"
     },
     "keyboard": {
         "shift": "Shift"
@@ -52,7 +54,6 @@
         "user_menu": {
             "create_an_account": "Vytvořit účet",
             "got_an_account": "Máte účet?",
-            "manage_account": "Spravovat účet",
             "sign_in": "Přihlásit se",
             "title": "Uživatelská nabídka"
         }
@@ -117,10 +118,7 @@
             "no_chats": "Zatím žádné chaty",
             "no_chats_description": "Začněte tím, že někomu pošlete zprávu nebo vytvoříte místnost",
             "no_chats_description_no_room_rights": "Začněte tím, že někomu napíšete zprávu",
-            "no_favourites": "Zatím nemáte žádné oblíbené chaty",
-            "no_favourites_description": "Chat si můžete přidat do oblíbených v nastavení chatu",
             "no_invites": "Nemáte žádné nepřečtené pozvánky",
-            "no_lowpriority": "Nemáte žádné místnosti s nízkou prioritou",
             "no_mentions": "Nemáte žádné nepřečtené zmínky",
             "no_people": "Zatím s nikým nemáte přímé chaty",
             "no_people_description": "Můžete zrušit výběr filtrů, abyste viděli ostatní chaty",
@@ -176,7 +174,8 @@
         "space_menu": {
             "home": "Domov prostoru",
             "space_settings": "Nastavení prostoru"
-        }
+        },
+        "unread_messages": "Nepřečtené zprávy"
     },
     "terms": {
         "tac_button": "Přečíst smluvní podmínky"
@@ -202,6 +201,10 @@
     },
     "timeline": {
         "call_tile": {
+            "declined": {
+                "call_declined": "Hovor odmítnut",
+                "call_declined_by_us": "Odmítli jste hovor"
+            },
             "video_call_title": "Videohovor",
             "voice_call_title": "Hlasový hovor"
         },
@@ -216,6 +219,7 @@
         },
         "download_action_decrypting": "Dešifrování",
         "download_action_downloading": "Stahování",
+        "e2e_state": "Stav koncového šifrování",
         "m.audio": {
             "audio_player": "Audio přehrávač",
             "error_downloading_audio": "Chyba při stahování audia",
@@ -224,6 +228,10 @@
         "m.file": {
             "error_invalid": "Neplatný soubor"
         },
+        "m.room.avatar": {
+            "changed_img": "%(senderDisplayName)s změnil(a) avatar místnosti na <img/>",
+            "removed": "%(senderDisplayName)s odstranil(a) avatar místnosti."
+        },
         "m.room.encryption": {
             "disable_attempt": "Ignorovaný pokus o deaktivaci šifrování",
             "disabled": "Šifrování není povoleno",
@@ -231,7 +239,6 @@
             "enabled_dm": "Zprávy jsou zde koncově šifrovány. Ověřte %(displayName)s v jeho profilu - klepněte na jeho profilový obrázek.",
             "enabled_local": "Zprávy v tomto chatu budou koncově šifrovány.",
             "parameters_changed": "Některé parametry šifrování byly změněny.",
-            "state_enabled": "Zprávy a události v této místnosti jsou koncově šifrovány. Když se lidé připojí, můžete je ověřit v jejich profilu, stačí klepnout na jejich profilový obrázek.",
             "unsupported": "Šifrování používané v této místnosti není podporováno."
         },
         "mab": {
@@ -241,6 +248,7 @@
             "label": "Akce zprávy",
             "view_in_room": "Zobrazit v místnosti"
         },
+        "message_shared_by": "%(displayName)s (%(userId)s) sdílel(a) tuto zprávu v době, kdy jste nebyli v místnosti.",
         "message_timestamp_received_at": "Přijato: %(dateTime)s",
         "message_timestamp_sent_at": "Odesláno: %(dateTime)s",
         "mjolnir": {
@@ -249,8 +257,6 @@
         "pending_moderation": "Zpráva čeká na moderaci",
         "pending_moderation_reason": "Zpráva čeká na moderaci: %(reason)s",
         "url_preview": {
-            "close": "Zavřít náhled",
-            "open_link": "Otevřít odkaz",
             "show_n_more": {
                 "one": "Zobrazit %(count)s další náhled",
                 "few": "Zobrazit %(count)s další náhledy",

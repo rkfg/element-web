@@ -32,7 +32,7 @@ import { createReconnectedListener } from "../../utils/connection";
 import { DecryptError, DownloadError } from "../../utils/DecryptFile";
 import { BLURHASH_FIELD, createThumbnail } from "../../utils/image-media";
 import { isMimeTypeAllowed } from "../../utils/blobs";
-import ImageView from "../../components/views/elements/ImageView";
+import NavigableImageViewDialog from "../../components/views/messages/NavigableImageViewDialog";
 
 export interface ImageBodyViewModelProps {
     /**
@@ -91,10 +91,6 @@ interface InternalState {
     generatedThumbnailUrl: string | null;
 }
 
-type ImageInfoWithAnimationFlag = NonNullable<ImageContent["info"]> & {
-    "org.matrix.msc4230.is_animated"?: boolean;
-};
-
 /**
  * View model for the image message body, encapsulating media loading, sizing,
  * visibility, animated-image previews, and lightbox interactions.
@@ -126,7 +122,7 @@ export class ImageBodyViewModel
         this.state = initialState;
 
         const imageSizeWatcherRef = SettingsStore.watchSetting("Images.size", null, (_s, _r, _l, _nvl, value) => {
-            this.setImageSize(value as ImageSize);
+            this.setImageSize(value!);
         });
         this.disposables.track(() => SettingsStore.unwatchSetting(imageSizeWatcherRef));
     }
@@ -143,7 +139,7 @@ export class ImageBodyViewModel
             placeholder: mxEvent.getContent<ImageContent>().info?.[BLURHASH_FIELD]
                 ? ImageBodyViewPlaceholder.NONE
                 : ImageBodyViewPlaceholder.SPINNER,
-            imageSize: SettingsStore.getValue("Images.size") as ImageSize,
+            imageSize: SettingsStore.getValue("Images.size"),
             generatedThumbnailUrl: null,
         };
     }
@@ -195,7 +191,7 @@ export class ImageBodyViewModel
     private static computeSnapshot(props: ImageBodyViewModelProps, state: InternalState): ImageBodyViewSnapshot {
         const content = props.mxEvent.getContent<ImageContent>();
         const dimensions = ImageBodyViewModel.getImageDimensions(props, state);
-        const autoplayGifs = SettingsStore.getValue("autoplayGifs") as boolean;
+        const autoplayGifs = SettingsStore.getValue("autoplayGifs");
         const contentUrl = ImageBodyViewModel.getContentUrl(props, state);
         const thumbnailSrc = props.forExport
             ? (contentUrl ?? undefined)
@@ -347,7 +343,7 @@ export class ImageBodyViewModel
         let thumbUrl: string | null;
         let contentUrl: string | null;
 
-        if (this.props.mediaEventHelper?.media.isEncrypted) {
+        if (this.props.mediaEventHelper?.media.isEncrypted || this.props.mediaEventHelper?.isFromLocalUpload) {
             try {
                 [contentUrl, thumbUrl] = await Promise.all([
                     this.props.mediaEventHelper.sourceUrl.value,
@@ -368,7 +364,7 @@ export class ImageBodyViewModel
 
                 this.state = {
                     ...this.state,
-                    error: error as Error,
+                    error,
                 };
                 this.updateSnapshotFromState();
                 return;
@@ -380,12 +376,12 @@ export class ImageBodyViewModel
 
         const content = this.props.mxEvent.getContent<ImageContent>();
         let generatedThumbnailUrl: string | null = null;
-        let isAnimated = (content.info as ImageInfoWithAnimationFlag | undefined)?.["org.matrix.msc4230.is_animated"];
+        let isAnimated = content.info?.["org.matrix.msc4230.is_animated"];
         if (isAnimated === undefined) {
             isAnimated = mayBeAnimated(content.info?.mimetype);
         }
 
-        const autoplayGifs = SettingsStore.getValue("autoplayGifs") as boolean;
+        const autoplayGifs = SettingsStore.getValue("autoplayGifs");
         if (isAnimated && !autoplayGifs) {
             if (!thumbUrl || !content.info?.thumbnail_info || mayBeAnimated(content.info.thumbnail_info.mimetype)) {
                 const image = document.createElement("img");
@@ -403,7 +399,7 @@ export class ImageBodyViewModel
                     logger.error("Unable to download attachment: ", error);
                     this.state = {
                         ...this.state,
-                        error: error as Error,
+                        error,
                     };
                     this.updateSnapshotFromState();
                     return;
@@ -411,8 +407,7 @@ export class ImageBodyViewModel
 
                 try {
                     if (
-                        (content.info as ImageInfoWithAnimationFlag | undefined)?.["org.matrix.msc4230.is_animated"] ===
-                            false ||
+                        content.info?.["org.matrix.msc4230.is_animated"] === false ||
                         (this.props.mediaEventHelper &&
                             (await blobIsAnimated(await this.props.mediaEventHelper.sourceBlob.value)) === false)
                     ) {
@@ -467,8 +462,6 @@ export class ImageBodyViewModel
             return;
         }
 
-        const content = this.props.mxEvent.getContent<ImageContent>();
-
         let httpUrl = this.state.contentUrl;
         if (
             this.props.mediaEventHelper?.media.isEncrypted &&
@@ -481,22 +474,10 @@ export class ImageBodyViewModel
             return;
         }
 
-        const params: Omit<ComponentProps<typeof ImageView>, "onFinished"> = {
-            src: httpUrl,
-            name: content.body && content.body.length > 0 ? content.body : _t("common|attachment"),
-            mxEvent: this.props.mxEvent,
-            permalinkCreator: this.props.permalinkCreator,
-        };
-
-        if (content.info) {
-            params.width = content.info.w;
-            params.height = content.info.h;
-            params.fileSize = content.info.size;
-        }
-
+        let thumbnailInfo: ComponentProps<typeof NavigableImageViewDialog>["thumbnailInfo"];
         if (this.props.imageRef.current) {
             const clientRect = this.props.imageRef.current.getBoundingClientRect();
-            params.thumbnailInfo = {
+            thumbnailInfo = {
                 width: clientRect.width,
                 height: clientRect.height,
                 positionX: clientRect.x,
@@ -504,7 +485,14 @@ export class ImageBodyViewModel
             };
         }
 
-        Modal.createDialog(ImageView, params, "mx_Dialog_lightbox", undefined, true);
+        const params: Omit<ComponentProps<typeof NavigableImageViewDialog>, "onFinished"> = {
+            initialEvent: this.props.mxEvent,
+            permalinkCreator: this.props.permalinkCreator,
+            thumbnailInfo,
+            initialSrc: httpUrl,
+        };
+
+        Modal.createDialog(NavigableImageViewDialog, params, "mx_Dialog_lightbox", undefined, true);
     }
 
     public onLinkClick = (event: MouseEvent<HTMLAnchorElement>): void => {

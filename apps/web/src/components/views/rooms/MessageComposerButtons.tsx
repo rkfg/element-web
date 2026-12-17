@@ -10,12 +10,13 @@ Please see LICENSE files in the repository root for full details.
 import classNames from "classnames";
 import {
     type IEventRelation,
+    type MatrixEvent,
     type Room,
     type MatrixClient,
     THREAD_RELATION_TYPE,
     M_POLL_START,
 } from "matrix-js-sdk/src/matrix";
-import React, { type JSX, createContext, type ReactElement, type ReactNode, useContext } from "react";
+import React, { type JSX, type ReactElement, type ReactNode, useContext } from "react";
 import {
     MicOnIcon,
     OverflowHorizontalIcon,
@@ -26,7 +27,7 @@ import {
 import { UploadButton, useViewModel } from "@element-hq/web-shared-components";
 
 import { _t } from "../../../languageHandler";
-import { CollapsibleButton } from "./CollapsibleButton";
+import { CollapsibleButton, OverflowMenuContext } from "./CollapsibleButton";
 import { type MenuProps } from "../../structures/ContextMenu";
 import ErrorDialog from "../dialogs/ErrorDialog";
 import { LocationButton } from "../location";
@@ -54,6 +55,8 @@ interface IProps {
     menuPosition?: MenuProps;
     onRecordStartEndClick: () => void;
     relation?: IEventRelation;
+    /** The event the composer is replying to, if any */
+    replyToEvent?: MatrixEvent;
     setStickerPickerOpen: (isStickerPickerOpen: boolean) => void;
     showLocationButton: boolean;
     showPollsButton: boolean;
@@ -62,9 +65,6 @@ interface IProps {
     isRichTextEnabled: boolean;
     onComposerModeClick: () => void;
 }
-
-type OverflowMenuCloser = () => void;
-export const OverflowMenuContext = createContext<OverflowMenuCloser | null>(null);
 
 const MessageComposerButtons: React.FC<IProps> = (props: IProps) => {
     const matrixClient = useContext(MatrixClientContext);
@@ -271,6 +271,7 @@ function showLocationButton(props: IProps, room: Room, matrixClient: MatrixClien
             key="location"
             roomId={room.roomId}
             relation={props.relation}
+            replyToEvent={props.replyToEvent}
             sender={sender}
             menuPosition={props.menuPosition}
         />

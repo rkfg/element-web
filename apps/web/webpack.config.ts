@@ -6,8 +6,8 @@ Please see LICENSE files in the repository root for full details.
 */
 
 import dotenv from "dotenv";
-import path from "node:path";
 import fs from "node:fs";
+import path from "node:path";
 import { fileURLToPath } from "node:url";
 import webpack from "webpack";
 import "webpack-dev-server"; // for types
@@ -25,11 +25,11 @@ import postcssPresetEnv from "postcss-preset-env";
 import postcssImport from "postcss-import";
 import postcssMixins from "postcss-mixins";
 import postcssNested from "postcss-nested";
-import postcssEasings from "postcss-easings";
 
 import pkgJson from "./package.json" with { type: "json" };
-import componentsJson from "./components.json" with { type: "json" };
 import { I18nWebpackPlugin } from "./I18nWebpackPlugin.ts";
+import { getMinimumBrowserVersions } from "./supportedBrowsers.ts";
+import { parseEmojiDataWithoutSkins } from "./emojiData.ts";
 import type { sentryWebpackPlugin as sentryWebpackPluginType } from "@sentry/webpack-plugin/webpack5";
 
 // Environment variables
@@ -65,61 +65,11 @@ const cssThemes = {
     "theme-dark-custom": "./res/themes/dark-custom/css/dark-custom.pcss",
 };
 
-// See docs/customisations.md
-let fileOverrides = {
-    /* {[file: string]: string} */
-};
-try {
-    const customisationsFile = fs.readFileSync("./customisations.json", "utf-8");
-    fileOverrides = JSON.parse(customisationsFile);
-
-    // stringify the output so it appears in logs correctly, as large files can sometimes get
-    // represented as `<Object>` which is less than helpful.
-    console.log("Using customisations.json : " + JSON.stringify(fileOverrides, null, 4));
-
-    process.on("exit", () => {
-        console.log(""); // blank line
-        console.warn("!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!");
-        console.warn("!! Customisations have been deprecated and will be removed in a future release      !!");
-        console.warn("!! See https://github.com/element-hq/element-web/blob/develop/docs/customisations.md !!");
-        console.warn("!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!");
-        console.log(""); // blank line
-    });
-} catch {
-    // ignore - not important
-}
-
 // Get the root of a node_modules dependency the name of its import
 function getPackageRoot(dep: string, target = "package.json"): string {
     const targetPath = import.meta.resolve(`${dep}${target ? "/" + target : ""}`);
     return path.dirname(fileURLToPath(targetPath));
 }
-
-function parseOverridesToReplacements(overrides: Record<string, string>): webpack.NormalModuleReplacementPlugin[] {
-    return Object.entries(overrides).map(([oldPath, newPath]) => {
-        return new webpack.NormalModuleReplacementPlugin(
-            // because the input is effectively defined by the person running the build, we don't
-            // need to do anything special to protect against regex overrunning, etc.
-            new RegExp(oldPath.replace(/\//g, "[\\/\\\\]").replace(/\./g, "\\.")),
-            function (resource) {
-                resource.request = path.resolve(__dirname, newPath);
-                resource.createData.resource = path.resolve(__dirname, newPath);
-                // Starting with Webpack 5 we also need to set the context as otherwise replacing
-                // files in e.g. matrix-js-sdk with files from element-web will try to resolve
-                // them within matrix-js-sdk (https://github.com/webpack/webpack/issues/17716)
-                resource.context = path.dirname(resource.request);
-                resource.createData.context = path.dirname(resource.createData.resource);
-            },
-        );
-    });
-}
-
-const moduleReplacementPlugins = [
-    ...parseOverridesToReplacements(componentsJson),
-
-    // Allow customisations to override the default components too
-    ...parseOverridesToReplacements(fileOverrides),
-];
 
 export default (env: string, argv: Record<string, any>): webpack.Configuration => {
     // Establish settings based on the environment and args.
@@ -158,6 +108,15 @@ export default (env: string, argv: Record<string, any>): webpack.Configuration =
     // directory, so we don't have to rely on an index.js or similar file existing.
     const jsSdkSrcDir = path.join(getPackageRoot("matrix-js-sdk"), "src");
 
+    // The Element Call component's stylesheet is only needed when a call renders on the React path, so it
+    // stays with the component's own (lazy) chunk rather than being folded into the app-wide `styles` chunk.
+    // That holds for both the stylesheet itself (real path, as webpack resolves symlinks) and the wrapper
+    // that imports it (see `ElementCallComponent.css` for how it fits Element Web's cascade layers).
+    const elementCallComponentStylesheets = [
+        fs.realpathSync(fileURLToPath(import.meta.resolve("@element-hq/element-call-component/style.css"))),
+        path.resolve(__dirname, "src/components/views/voip/ElementCallComponent.css"),
+    ];
+
     return {
         ...development,
 
@@ -168,14 +127,18 @@ export default (env: string, argv: Record<string, any>): webpack.Configuration =
         bail: true,
 
         entry: {
-            bundle: "./src/vector/index.ts",
-            mobileguide: "./src/vector/mobile_guide/index.ts",
-            jitsi: "./src/vector/jitsi/index.ts",
-            usercontent: "./src/usercontent/index.ts",
-            serviceworker: {
+            "bundle": "./src/vector/index.ts",
+            "mobileguide": "./src/vector/mobile_guide/index.ts",
+            "jitsi": "./src/vector/jitsi/index.ts",
+            "usercontent": "./src/usercontent/index.ts",
+            "usercontent-pdf": "./src/usercontent/pdf/index.ts",
+            "serviceworker": {
                 import: "./src/serviceworker/index.ts",
                 filename: "sw.js", // update WebPlatform if this changes
             },
+            // maplibre-gl v6 locates its worker via `import.meta.url`, which webpack inlines as a file:// path that
+            // maplibre rejects, leaving maps blank. Build the worker as its own entry instead; see utils/location/map.ts.
+            "maplibre.worker": "maplibre-gl/dist/maplibre-gl-worker.mjs",
             ...cssThemes,
         },
 
@@ -187,7 +150,10 @@ export default (env: string, argv: Record<string, any>): webpack.Configuration =
                 cacheGroups: {
                     styles: {
                         name: "styles",
-                        test: /\.css$/,
+                        test: (module: webpack.Module): boolean => {
+                            const name = module.nameForCondition?.();
+                            return !!name && name.endsWith(".css") && !elementCallComponentStylesheets.includes(name);
+                        },
                         enforce: true,
                         // Do not add `chunks: 'all'` here because you'll break the app entry point.
                     },
@@ -208,8 +174,9 @@ export default (env: string, argv: Record<string, any>): webpack.Configuration =
                 },
             },
 
-            // Readable IDs for better debugging
-            moduleIds: "named",
+            // Readable IDs for better debugging in development. Production uses short hashed IDs instead, as file
+            // paths add ~640KB to the bundles, and its source maps already map stack traces back to the files.
+            moduleIds: devMode ? "named" : "deterministic",
 
             // Minification is normally enabled by default for webpack in production mode, but
             // we use a CSS optimizer too and need to manage it ourselves.
@@ -247,29 +214,23 @@ export default (env: string, argv: Record<string, any>): webpack.Configuration =
                 "react": getPackageRoot("react"),
                 "react-dom": getPackageRoot("react-dom"),
 
+                // The Element Call component (an ES module built by element-call) imports matrix-js-sdk by
+                // its package entry and `lib/*` build outputs; point those at the same `src/*` modules the
+                // rest of Element Web uses, or we end up with two copies of the SDK (and MatrixRTC sessions
+                // that Element Web does not recognise). Order matters: these must come before the prefix alias.
+                "matrix-js-sdk$": path.join(getPackageRoot("matrix-js-sdk"), "src", "matrix.ts"),
+                "matrix-js-sdk/lib": path.join(getPackageRoot("matrix-js-sdk"), "src"),
                 // Same goes for js/react-sdk - we don't need two copies.
                 "matrix-js-sdk": getPackageRoot("matrix-js-sdk"),
-                "@matrix-org/react-sdk-module-api": getPackageRoot("@matrix-org/react-sdk-module-api"),
                 // and matrix-widget-api
                 "matrix-widget-api": getPackageRoot("matrix-widget-api"),
-                "oidc-client-ts": getPackageRoot("oidc-client-ts"),
-
-                // Define a variable so the i18n stuff can load
-                "$webapp": path.resolve(__dirname, "webapp"),
 
                 // Make shared-components imports resolve to EW deps
-                "counterpart": getPackageRoot("counterpart"),
                 "@vector-im/compound-web": getPackageRoot("@vector-im/compound-web", ""),
             },
             fallback: {
-                // Mock out the NodeFS module: The opus decoder imports this wrongly.
-                "fs": false,
-                "net": false,
-                "tls": false,
-                "crypto": false,
+                "events": import.meta.resolve("events/"),
 
-                // Polyfill needed by counterpart
-                "util": import.meta.resolve("util/"),
                 // Polyfill needed by sentry
                 "process/browser": import.meta.resolve("process/browser"),
             },
@@ -300,6 +261,27 @@ export default (env: string, argv: Record<string, any>): webpack.Configuration =
                 /highlight\.js[\\/]lib[\\/]languages/,
             ],
             rules: [
+                {
+                    // The Element Call component bundles MediaPipe (background blur), whose WASM loader has an
+                    // `import(url)` fallback for module workers whose `importScripts` refuses to run. Webpack
+                    // cannot resolve an import of an expression and warns "Critical dependency: the request of
+                    // a dependency is an expression". The branch never runs on the main thread, where the
+                    // component runs, so the warning is noise: this rule stops webpack treating it as critical.
+                    test: /element-call-component[\\/]dist[\\/]element-call\.js$/,
+                    parser: { exprContextCritical: false },
+                },
+                {
+                    // Drop the unused skin tone variations from the emoji data, which is loaded at startup
+                    test: /emojibase-data[\\/]en[\\/]compact\.json$/,
+                    type: "json",
+                    parser: { parse: parseEmojiDataWithoutSkins },
+                },
+                {
+                    // Match imports containing the ?raw query string
+                    resourceQuery: /raw/,
+                    // Instruct Webpack to emit the file source as a string
+                    type: "asset/source",
+                },
                 {
                     test: /\.js$/,
                     enforce: "pre" as const,
@@ -337,6 +319,7 @@ export default (env: string, argv: Record<string, any>): webpack.Configuration =
                 },
                 {
                     test: /\.css$/,
+                    resourceQuery: { not: [/raw/] },
                     use: [
                         MiniCssExtractPlugin.loader,
                         {
@@ -349,7 +332,11 @@ export default (env: string, argv: Record<string, any>): webpack.Configuration =
                         },
                         {
                             loader: "postcss-loader",
-                            ident: "postcss",
+                            // `ident` names this options object, so it has to differ from the one the
+                            // .pcss rule below uses: sharing a name makes both rules run with whichever
+                            // plugin list was registered last, which sends plain CSS through
+                            // postcss-import.
+                            ident: "postcss-css",
                             options: {
                                 sourceMap: true,
                                 postcssOptions: () => ({
@@ -400,7 +387,7 @@ export default (env: string, argv: Record<string, any>): webpack.Configuration =
                         },
                         {
                             loader: "postcss-loader",
-                            ident: "postcss",
+                            ident: "postcss-pcss",
                             options: {
                                 sourceMap: true,
                                 postcssOptions: () => ({
@@ -410,7 +397,6 @@ export default (env: string, argv: Record<string, any>): webpack.Configuration =
                                         postcssMixins(),
                                         postcssSimpleVars(),
                                         postcssNested(),
-                                        postcssEasings(),
                                         postcssHexrgba(),
 
                                         // It's important that this plugin is last otherwise we end
@@ -505,61 +491,54 @@ export default (env: string, argv: Record<string, any>): webpack.Configuration =
                 {
                     test: /\.svg$/,
                     issuer: /\.(js|ts|jsx|tsx|html)$/,
-                    use: [
-                        {
-                            loader: "@svgr/webpack",
-                            options: {
-                                namedExport: "Icon",
-                                svgProps: {
-                                    "role": "presentation",
-                                    "aria-hidden": true,
-                                },
-                                // props set on the svg will override defaults
-                                expandProps: "end",
-                                svgoConfig: {
-                                    plugins: [
-                                        {
-                                            name: "preset-default",
-                                            params: {
-                                                overrides: {
-                                                    removeViewBox: false,
-                                                },
-                                            },
+                    resourceQuery: /react/,
+                    loader: "@svgr/webpack",
+                    options: {
+                        svgProps: {
+                            "role": "presentation",
+                            "aria-hidden": true,
+                        },
+                        // props set on the svg will override defaults
+                        expandProps: "end",
+                        svgoConfig: {
+                            plugins: [
+                                {
+                                    name: "preset-default",
+                                    params: {
+                                        overrides: {
+                                            removeViewBox: false,
                                         },
-                                        // generates a viewbox if missing
-                                        { name: "removeDimensions" },
-                                        // https://github.com/facebook/docusaurus/issues/8297
-                                        { name: "prefixIds" },
-                                    ],
+                                    },
                                 },
-                                /**
-                                 * Forwards the React ref to the root SVG element
-                                 * Useful when using things like `asChild` in
-                                 * radix-ui
-                                 */
-                                ref: true,
-                                esModule: false,
-                                name: "[name].[hash:7].[ext]",
-                                outputPath: getAssetOutputPath,
-                                publicPath: function (url: string, resourcePath: string) {
-                                    const outputPath = getAssetOutputPath(url, resourcePath);
-                                    return toPublicPath(outputPath);
-                                },
-                            },
+                                // generates a viewbox if missing
+                                { name: "removeDimensions" },
+                                // https://github.com/facebook/docusaurus/issues/8297
+                                { name: "prefixIds" },
+                            ],
                         },
-                        {
-                            loader: "file-loader",
-                            options: {
-                                esModule: false,
-                                name: "[name].[hash:7].[ext]",
-                                outputPath: getAssetOutputPath,
-                                publicPath: function (url: string, resourcePath: string) {
-                                    const outputPath = getAssetOutputPath(url, resourcePath);
-                                    return toPublicPath(outputPath);
-                                },
-                            },
+                        /**
+                         * Forwards the React ref to the root SVG element
+                         * Useful when using things like `asChild` in
+                         * radix-ui
+                         */
+                        ref: true,
+                        esModule: false,
+                    },
+                },
+                {
+                    test: /\.svg$/,
+                    issuer: /\.(js|ts|jsx|tsx|html)$/,
+                    resourceQuery: { not: [/raw/, /react/] },
+                    loader: "file-loader",
+                    options: {
+                        esModule: false,
+                        name: "[name].[hash:7].[ext]",
+                        outputPath: getAssetOutputPath,
+                        publicPath: function (url: string, resourcePath: string) {
+                            const outputPath = getAssetOutputPath(url, resourcePath);
+                            return toPublicPath(outputPath);
                         },
-                    ],
+                    },
                 },
                 {
                     test: /\.svg$/,
@@ -619,12 +598,10 @@ export default (env: string, argv: Record<string, any>): webpack.Configuration =
                         },
                     ],
                 },
-            ].filter(Boolean),
+            ],
         },
 
         plugins: [
-            ...moduleReplacementPlugins,
-
             new I18nWebpackPlugin({
                 stringsPath: "src/i18n/strings/",
                 additionalStringsPaths: ["../../packages/shared-components/src/i18n/strings/"],
@@ -645,7 +622,14 @@ export default (env: string, argv: Record<string, any>): webpack.Configuration =
                 // HtmlWebpackPlugin will screw up our formatting like the names
                 // of the themes and which chunks we actually care about.
                 inject: false,
-                excludeChunks: ["mobileguide", "usercontent", "jitsi", "serviceworker"],
+                excludeChunks: [
+                    "mobileguide",
+                    "usercontent",
+                    "usercontent-pdf",
+                    "jitsi",
+                    "serviceworker",
+                    "maplibre.worker",
+                ],
                 minify: false,
                 templateParameters: {
                     og_image_url: ogImageUrl,
@@ -689,6 +673,14 @@ export default (env: string, argv: Record<string, any>): webpack.Configuration =
                 filename: "usercontent/index.html",
                 minify: false,
                 chunks: ["usercontent"],
+            }),
+
+            // This is the PDF viewer's usercontent target (see docs/usercontent.md)
+            new HtmlWebpackPlugin({
+                template: "./src/usercontent/pdf/index.html",
+                filename: "usercontent/pdf/index.html",
+                minify: false,
+                chunks: ["usercontent-pdf"],
             }),
 
             new HtmlWebpackInjectPreload({
@@ -744,7 +736,11 @@ export default (env: string, argv: Record<string, any>): webpack.Configuration =
             }),
 
             // We bake the version in so the app knows its version immediately
-            new webpack.DefinePlugin({ "process.env.VERSION": JSON.stringify(VERSION) }),
+            new webpack.DefinePlugin({
+                "process.env.VERSION": JSON.stringify(VERSION),
+                // Worked out at build time so browserslist and its data aren't shipped to the browser
+                "__MINIMUM_BROWSER_VERSIONS__": JSON.stringify(getMinimumBrowserVersions()),
+            }),
             // But we also write it to a file which gets polled for update detection
             new VersionFilePlugin({
                 outputFile: "version",
@@ -758,7 +754,7 @@ export default (env: string, argv: Record<string, any>): webpack.Configuration =
                 retryDelay: 500,
                 maxRetries: 3,
             }),
-        ].filter(Boolean),
+        ],
 
         output: {
             path: path.join(__dirname, "webapp"),
@@ -797,6 +793,7 @@ export default (env: string, argv: Record<string, any>): webpack.Configuration =
             static: {
                 // Where to serve static assets from
                 directory: "./webapp",
+                watch: true,
             },
 
             devMiddleware: {
@@ -822,7 +819,7 @@ export default (env: string, argv: Record<string, any>): webpack.Configuration =
  *
  * @param url The adjusted name of the file, such as `warning.1234567.svg`.
  * @param resourcePath The absolute path to the source file with unmodified name.
- * @return The returned paths will look like `img/warning.1234567.svg`.
+ * @returns The returned paths will look like `img/warning.1234567.svg`.
  */
 function getAssetOutputPath(url: string, resourcePath: string): string {
     const isKaTeX = resourcePath.includes("KaTeX");

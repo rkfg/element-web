@@ -8,13 +8,12 @@
 import React from "react";
 import { RichItem } from "@element-hq/web-shared-components";
 
-import { type Member, type ThreepidMember } from "../../../../utils/direct-messages.ts";
+import { type Member } from "../../../../utils/direct-messages.ts";
 import type { ButtonEvent } from "../../elements/AccessibleButton.tsx";
 import BaseAvatar from "../../avatars/BaseAvatar.tsx";
 import { mediaFromMxc } from "../../../../customisations/Media.ts";
-import UserIdentifierCustomisations from "../../../../customisations/UserIdentifier.ts";
-import { _t } from "../../../../languageHandler.tsx";
-import { Icon as EmailPillAvatarIcon } from "../../../../../res/img/icon-email-pill-avatar.svg";
+import { _t } from "../../../../languageHandler";
+import EmailPillAvatarIcon from "../../../../../res/img/icon-email-pill-avatar.svg?react";
 
 interface IDMRoomTileProps {
     member: Member;
@@ -35,13 +34,13 @@ export class DMRoomTile extends React.PureComponent<IDMRoomTileProps> {
 
     public render(): React.ReactNode {
         const avatarSize = "32px";
-        const avatar = (this.props.member as ThreepidMember).isEmail ? (
+        const avatar = this.props.member.isEmail ? (
             <EmailPillAvatarIcon width={avatarSize} height={avatarSize} />
         ) : (
             <BaseAvatar
                 url={
                     this.props.member.getMxcAvatarUrl()
-                        ? mediaFromMxc(this.props.member.getMxcAvatarUrl()!).getSquareThumbnailHttp(
+                        ? mediaFromMxc(this.props.member.getMxcAvatarUrl()).getSquareThumbnailHttp(
                               parseInt(avatarSize, 10),
                           )
                         : null
@@ -52,11 +51,9 @@ export class DMRoomTile extends React.PureComponent<IDMRoomTileProps> {
             />
         );
 
-        const userIdentifier = UserIdentifierCustomisations.getDisplayUserIdentifier(this.props.member.userId, {
-            withDisplayName: true,
-        });
+        const userIdentifier = this.props.member.userId;
 
-        const caption = (this.props.member as ThreepidMember).isEmail
+        const caption = this.props.member.isEmail
             ? _t("invite|email_caption")
             : userIdentifier || this.props.member.userId;
 

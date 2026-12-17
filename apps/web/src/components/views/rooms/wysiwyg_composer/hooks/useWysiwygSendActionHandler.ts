@@ -59,14 +59,16 @@ export function useWysiwygSendActionHandler(
                     } else if (payload.event) {
                         // TODO insert quote message - see SendMessageComposer
                     } else if (payload.text) {
-                        setSelection(composerContext.selection).then(() => composerFunctions.insertText(payload.text));
+                        void setSelection(composerContext.selection).then(() =>
+                            composerFunctions.insertText(payload.text),
+                        );
                     }
                     break;
                 case Action.CustomEmojiInsert:
                     if (payload.timelineRenderingType !== roomContext.timelineRenderingType) break;
                     if (payload.composerType !== ComposerType.Send) break;
 
-                    setSelection(composerContext.selection).then(() => composerFunctions.insertCustomEmoji(payload.shortcode, payload.url));
+                    setSelection(composerContext.selection).then(() => composerFunctions.insertCustomEmoji?.(payload.shortcode, payload.url));
                     break;
             }
         },

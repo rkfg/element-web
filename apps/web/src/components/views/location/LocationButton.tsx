@@ -8,13 +8,12 @@ Please see LICENSE files in the repository root for full details.
 
 import React, { type ReactNode, type SyntheticEvent, useContext } from "react";
 import classNames from "classnames";
-import { type RoomMember, type IEventRelation } from "matrix-js-sdk/src/matrix";
+import { type RoomMember, type IEventRelation, type MatrixEvent } from "matrix-js-sdk/src/matrix";
 import { LocationPinIcon } from "@vector-im/compound-design-tokens/assets/web/icons";
 
 import { _t } from "../../../languageHandler";
-import { CollapsibleButton } from "../rooms/CollapsibleButton";
+import { CollapsibleButton, OverflowMenuContext } from "../rooms/CollapsibleButton";
 import { aboveLeftOf, useContextMenu, type MenuProps } from "../../structures/ContextMenu";
-import { OverflowMenuContext } from "../rooms/MessageComposerButtons";
 import LocationShareMenu from "./LocationShareMenu";
 
 export interface IProps {
@@ -22,9 +21,11 @@ export interface IProps {
     sender: RoomMember;
     menuPosition?: MenuProps;
     relation?: IEventRelation;
+    /** The event the composer is replying to, if any */
+    replyToEvent?: MatrixEvent;
 }
 
-const LocationButton: React.FC<IProps> = ({ roomId, sender, menuPosition, relation }) => {
+const LocationButton: React.FC<IProps> = ({ roomId, sender, menuPosition, relation, replyToEvent }) => {
     const overflowMenuCloser = useContext(OverflowMenuContext);
     const [menuDisplayed, button, openMenu, closeMenu] = useContextMenu();
 
@@ -45,6 +46,7 @@ const LocationButton: React.FC<IProps> = ({ roomId, sender, menuPosition, relati
                 roomId={roomId}
                 openMenu={openMenu}
                 relation={relation}
+                replyToEvent={replyToEvent}
             />
         );
     }

@@ -9,7 +9,12 @@ Please see LICENSE files in the repository root for full details.
 export type ComposerFunctions = {
     clear: () => void;
     insertText: (text: string) => void;
-    insertCustomEmoji: (shortcode: string, url: string) => void;
+    /**
+     * Inserts a custom emoji at the cursor. Optional because the WYSIWYG editor
+     * (matrix-wysiwyg) does not provide it; insertion is only supported by the
+     * plain-text composer.
+     */
+    insertCustomEmoji?: (shortcode: string, url: string) => void;
 };
 
 export type SubSelection = Pick<Selection, "anchorNode" | "anchorOffset" | "focusNode" | "focusOffset"> & {

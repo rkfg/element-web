@@ -8,7 +8,7 @@ Please see LICENSE files in the repository root for full details.
 
 import React, { type JSX, type ReactNode } from "react";
 import { sleep } from "matrix-js-sdk/src/utils";
-import { type Room, RoomEvent, type IServerVersions } from "matrix-js-sdk/src/matrix";
+import { type Room, RoomEvent, type EmptyObject } from "matrix-js-sdk/src/matrix";
 import { KnownMembership, type Membership } from "matrix-js-sdk/src/types";
 import { logger } from "matrix-js-sdk/src/logger";
 import { WarningIcon } from "@vector-im/compound-design-tokens/assets/web/icons";
@@ -31,7 +31,6 @@ import { privateShouldBeEncrypted } from "../../../../../utils/rooms";
 import SettingsTab from "../SettingsTab";
 import { SettingsSection } from "../../shared/SettingsSection";
 import { SettingsSubsection, SettingsSubsectionText } from "../../shared/SettingsSubsection";
-import { useOwnDevices } from "../../devices/useOwnDevices";
 import { DiscoverySettings } from "../../discovery/DiscoverySettings";
 import SetIntegrationManager from "../../SetIntegrationManager";
 
@@ -40,22 +39,6 @@ interface IIgnoredUserProps {
     onUnignored: (userId: string) => void;
     inProgress: boolean;
 }
-
-const SecureBackup: React.FC = () => {
-    const { dehydratedDeviceId } = useOwnDevices();
-    if (!dehydratedDeviceId) return null;
-
-    return (
-        <SettingsSubsection heading={_t("common|secure_backup")}>
-            <div className="mx_SettingsSubsection_content">
-                <div className="mx_SettingsFlag_label">{_t("settings|security|dehydrated_device_enabled")}</div>
-                <div className="mx_SettingsSubsection_text">
-                    {_t("settings|security|dehydrated_device_description")}
-                </div>
-            </div>
-        </SettingsSubsection>
-    );
-};
 
 export class IgnoredUser extends React.Component<IIgnoredUserProps> {
     private onUnignoreClicked = (): void => {
@@ -80,22 +63,17 @@ export class IgnoredUser extends React.Component<IIgnoredUserProps> {
     }
 }
 
-interface IProps {
-    closeSettingsFn: () => void;
-}
-
 interface IState {
     ignoredUserIds: string[];
     waitingUnignored: string[];
     managingInvites: boolean;
     invitedRoomIds: Set<string>;
-    versions?: IServerVersions;
 }
 
-export default class SecurityUserSettingsTab extends React.Component<IProps, IState> {
+export default class SecurityUserSettingsTab extends React.Component<EmptyObject, IState> {
     private dispatcherRef?: string;
 
-    public constructor(props: IProps) {
+    public constructor(props: EmptyObject) {
         super(props);
 
         // Get rooms we're invited to
@@ -120,9 +98,6 @@ export default class SecurityUserSettingsTab extends React.Component<IProps, ISt
     public componentDidMount(): void {
         this.dispatcherRef = dis.register(this.onAction);
         MatrixClientPeg.safeGet().on(RoomEvent.MyMembership, this.onMyMembership);
-        MatrixClientPeg.safeGet()
-            .getVersions()
-            .then((versions) => this.setState({ versions }));
     }
 
     public componentWillUnmount(): void {
@@ -168,7 +143,7 @@ export default class SecurityUserSettingsTab extends React.Component<IProps, ISt
         if (index !== -1) {
             currentlyIgnoredUserIds.splice(index, 1);
             this.setState(({ waitingUnignored }) => ({ waitingUnignored: [...waitingUnignored, userId] }));
-            MatrixClientPeg.safeGet().setIgnoredUsers(currentlyIgnoredUserIds);
+            await MatrixClientPeg.safeGet().setIgnoredUsers(currentlyIgnoredUserIds);
         }
     };
 
@@ -223,11 +198,11 @@ export default class SecurityUserSettingsTab extends React.Component<IProps, ISt
     };
 
     private onAcceptAllInvitesClicked = (): void => {
-        this.manageInvites(true);
+        void this.manageInvites(true);
     };
 
     private onRejectAllInvitesClicked = (): void => {
-        this.manageInvites(false);
+        void this.manageInvites(false);
     };
 
     private renderIgnoredUsers(): JSX.Element {
@@ -295,8 +270,6 @@ export default class SecurityUserSettingsTab extends React.Component<IProps, ISt
     }
 
     public render(): React.ReactNode {
-        const secureBackup = <SecureBackup />;
-
         const eventIndex = (
             <SettingsSubsection heading={_t("settings|security|message_search_section")}>
                 <EventIndexPanel />
@@ -362,8 +335,10 @@ export default class SecurityUserSettingsTab extends React.Component<IProps, ISt
             }
         }
 
+        // Discovery binds 3PIDs to the identity server. UIFeature.IdentityServer is forced off when
+        // UIFeature.ThirdPartyID is off, so checking it covers both flags.
         let discoverySection;
-        if (SettingsStore.getValue(UIFeature.ThirdPartyID)) {
+        if (SettingsStore.getValue(UIFeature.IdentityServer)) {
             discoverySection = <DiscoverySettings />;
         }
 
@@ -381,10 +356,7 @@ export default class SecurityUserSettingsTab extends React.Component<IProps, ISt
             <SettingsTab>
                 {warning}
                 <SetIntegrationManager />
-                <SettingsSection heading={_t("settings|security|encryption_section")}>
-                    {secureBackup}
-                    {eventIndex}
-                </SettingsSection>
+                <SettingsSection heading={_t("settings|security|encryption_section")}>{eventIndex}</SettingsSection>
                 {privacySection}
                 {advancedSection}
             </SettingsTab>

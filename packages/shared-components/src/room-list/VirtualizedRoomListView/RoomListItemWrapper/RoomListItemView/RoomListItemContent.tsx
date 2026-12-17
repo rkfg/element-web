@@ -6,7 +6,7 @@
  */
 
 import React, { type JSX, memo, type ReactNode } from "react";
-import { Text } from "@vector-im/compound-web";
+import { Text, Tooltip } from "@vector-im/compound-web";
 import classNames from "classnames";
 
 import { Flex } from "../../../../core/utils/Flex";
@@ -26,6 +26,10 @@ export interface RoomListItemContentProps {
     renderAvatar: (room: Room) => ReactNode;
     /** Whether the item is being dragged */
     isDragging?: boolean;
+    /** Whether to mount the hover menu, which the row reveals on hover, keyboard focus or an open menu */
+    showHoverMenu?: boolean;
+    /** Reports each hover menu popover opening and closing to the row */
+    onMenuOpenChange?: (open: boolean) => void;
 }
 
 /**
@@ -37,6 +41,8 @@ export const RoomListItemContent = memo(function RoomListItemContent({
     vm,
     renderAvatar,
     isDragging = false,
+    showHoverMenu = false,
+    onMenuOpenChange,
 }: RoomListItemContentProps): JSX.Element {
     const item = useViewModel(vm);
 
@@ -54,18 +60,27 @@ export const RoomListItemContent = memo(function RoomListItemContent({
                 <div className={styles.ellipsis}>
                     <div className={styles.roomName} title={item.name} data-testid="room-name">
                         {item.name}
+                        {item.userStatus && (
+                            <Tooltip description={item.userStatus.text} maxWidth="30ch" maxLines={1}>
+                                <Text as="span" className={styles.userStatusEmoji}>
+                                    {item.userStatus.emoji}
+                                </Text>
+                            </Tooltip>
+                        )}
                     </div>
+
                     {item.messagePreview && (
                         <Text as="div" size="sm" className={styles.ellipsis} title={item.messagePreview}>
                             {item.messagePreview}
                         </Text>
                     )}
                 </div>
-                {!isDragging && (item.showMoreOptionsMenu || item.showNotificationMenu) && (
+                {!isDragging && showHoverMenu && (item.showMoreOptionsMenu || item.showNotificationMenu) && (
                     <RoomListItemHoverMenu
                         showMoreOptionsMenu={item.showMoreOptionsMenu}
                         showNotificationMenu={item.showNotificationMenu}
                         vm={vm}
+                        onMenuOpenChange={onMenuOpenChange}
                     />
                 )}
 

@@ -10,14 +10,14 @@ exports[`<SpaceMenuView /> > should match snapshot 1`] = `
     class="_icon-button_1215g_8 SpaceMenuView-module_button"
     data-kind="primary"
     data-state="closed"
-    id="radix-_r_0_"
+    id="radix-react-use-id-1"
     role="button"
     style="--cpd-icon-button-size: 24px; padding: 2px;"
     tabindex="0"
     type="button"
   >
     <div
-      class="_indicator-icon_147l5_17"
+      class="_indicator-icon_j097f_17"
       style="--cpd-icon-button-size: 100%;"
     >
       <svg

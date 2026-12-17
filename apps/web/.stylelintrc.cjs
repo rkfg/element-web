@@ -1,3 +1,10 @@
+/*
+Copyright 2026 Element Creations Ltd.
+
+SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Element-Commercial
+Please see LICENSE in the repository root for full details.
+*/
+
 module.exports = {
     extends: ["stylelint-config-standard"],
     customSyntax: "postcss-scss",
@@ -42,6 +49,10 @@ module.exports = {
         "media-feature-range-notation": null,
         "declaration-property-value-no-unknown": null,
         "declaration-property-value-keyword-no-deprecated": null,
+        // Doesn't understand SCSS-style `$vars` mid-value; postcss-simple-vars resolves them at build time
+        "value-no-invalid": null,
+        // We nest with postcss-nested (plain-text `&` substitution), not standard CSS nesting
+        "selector-no-unmatchable": null,
         "csstools/value-no-unknown-custom-properties": [
             true,
             {
@@ -62,10 +73,10 @@ module.exports = {
                     { from: "res/css/views/settings/tabs/_SettingsTab.pcss", type: "css" },
                     { from: "res/css/structures/_RoomView.pcss", type: "css" },
                     // Compound vars
-                    "../../node_modules/@vector-im/compound-design-tokens/assets/web/css/cpd-common-base.css",
-                    "../../node_modules/@vector-im/compound-design-tokens/assets/web/css/cpd-common-semantic.css",
-                    "../../node_modules/@vector-im/compound-design-tokens/assets/web/css/cpd-theme-light-base-mq.css",
-                    "../../node_modules/@vector-im/compound-design-tokens/assets/web/css/cpd-theme-light-semantic-mq.css",
+                    "./node_modules/@vector-im/compound-design-tokens/assets/web/css/cpd-common-base.css",
+                    "./node_modules/@vector-im/compound-design-tokens/assets/web/css/cpd-common-semantic.css",
+                    "./node_modules/@vector-im/compound-design-tokens/assets/web/css/cpd-theme-light-base-mq.css",
+                    "./node_modules/@vector-im/compound-design-tokens/assets/web/css/cpd-theme-light-semantic-mq.css",
                 ],
             },
         ],
@@ -77,5 +88,6 @@ module.exports = {
         ],
         "nesting-selector-no-missing-scoping-root": null,
         "no-invalid-position-declaration": null,
+        "at-rule-prelude-no-invalid": [true, { ignoreAtRules: ["mixin"] }],
     },
 };

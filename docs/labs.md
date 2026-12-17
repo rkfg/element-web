@@ -5,7 +5,7 @@ to `Settings->Labs`. This list is non-exhaustive and subject to change, chat in
 [#element-web:matrix.org](https://matrix.to/#/#element-web:matrix.org) for more information.
 
 If a labs features gets more stable, it _may_ be promoted to a beta feature
-(see [Betas](https://github.com/element-hq/element-web/blob/develop/docs/betas.md)).
+(see [Betas](./betas.md)).
 
 **Be warned! Labs features are not finalised, they may be fragile, they may change, they may be
 dropped. Ask in the room if you are unclear about any details here.**
@@ -58,15 +58,6 @@ present in the room. The Bridge info tab pulls information from the `m.bridge` s
 bridges are not expected to be compatible, and users should not rely on this
 tab as the single source of truth just yet.
 
-## Custom themes (`feature_custom_themes`)
-
-Custom themes are possible through Element's [theme support](./theming.md), though
-normally these themes need to be defined in the config for Element. This labs flag
-adds an ability for end users to add themes themselves by using a URL to the JSON
-theme definition.
-
-For some sample themes, check out [aaronraimist/element-themes](https://github.com/aaronraimist/element-themes).
-
 ## Live location sharing (`feature_location_share_live`) [In Development]
 
 Enables sharing your current location to the timeline, with live updates.
@@ -81,20 +72,9 @@ Enables support for video rooms that use Element Call rather than Jitsi, and cau
 
 This flag will not have any effect unless `feature_video_rooms` is also enabled.
 
-## New group call experience (`feature_group_calls`) [In Development]
+## MatrixRTC call slots (`feature_matrixrtc_slots`) [In Development]
 
-This feature allows users to place native [MSC3401](https://github.com/matrix-org/matrix-spec-proposals/pull/3401) group calls in compatible rooms, using Element Call.
-
-If you're enabling this at the deployment level, you may also want to reference the docs for the `element_call` config section.
-
-## Disable per-sender encryption for Element Call (`feature_disable_call_per_sender_encryption`)
-
-The default for embedded Element Call in Element Web is per-participant encryption.
-This labs flag disables encryption for embedded Element Call in encrypted rooms.
-
-Under the hood this stops Element Web from adding the `perParticipantE2EE` flag for the Element Call widget url.
-
-This is useful while we experiment with encryption and to make calling compatible with platforms that don't use encryption yet.
+Only allows starting or joining Element Call calls with a valid slot state event in the room.
 
 ## Enable the notifications panel in the room header (`feature_notifications`)
 
@@ -104,23 +84,11 @@ Unreliable in encrypted rooms.
 
 Enables knock feature for rooms. This allows users to ask to join a room.
 
-## New room list (`feature_new_room_list`) [In Development]
-
-Enable the new room list that is currently in development.
-
 ## Exclude insecure devices when sending/receiving messages (`feature_exclude_insecure_devices`)
 
 Do not send or receive messages to/from devices that are not properly verified. Users with unverified devices will not
 receive your messages at all on those devices, and if they send messages, you will not be able to read them, but you
 will be aware that a message exists.
-
-## Encrypted state events (MSC4362) (`feature_msc4362_encrypted_state_events`)
-
-Encrypt most of the state events in the room, including the room name and topic.
-
-WARNING: this means that users joining a room who do not have access to its history will not be able to see the name or
-topic of the room, or any other room state information. It also means the room name and topic are not available before
-joining a room.
 
 ## New notifications settings (`feature_notification_settings2`) [Beta]
 
@@ -133,3 +101,43 @@ Requires [MSC4429](https://github.com/matrix-org/matrix-spec-proposals/pull/4429
 
 **Warning** This feature has options which are not backwards compatible, disabling
 it may have unintended consequences.
+
+## Log in with QR (`feature_login_with_qr`)
+
+Enables logging in to Element Web/Desktop by using Element X to scan a QR code.
+Requires server support, based on the v2024 edition of [MSC4108](https://github.com/matrix-org/matrix-spec-proposals/pull/4108).
+Can only be configured via config.json, as labs flags cannot be set until after login, and are cleared on log out. The UI option is disabled.
+Note, this does not affect the existing `Link new device` flow using the same MSC.
+
+## Element Call React Component (`feature_element_call_react`)
+
+Renders Element Call as a React component instead of a widget.
+
+## Element Call Document Picture-in-Picture (`feature_element_call_document_pip`)
+
+Offers a room header button to move an ongoing call into a floating browser window, using the browser's
+[Document Picture-in-Picture API](https://developer.mozilla.org/en-US/docs/Web/API/Document_Picture-in-Picture_API)
+(Chromium only for now). Only has an effect together with `feature_element_call_react`; otherwise Element Web's
+own in-app Picture-in-Picture is used. Element Web only: the flag is greyed out and kept off in Element Desktop,
+which does not support these windows yet.
+
+## Remove location and other metadata from uploads (`feature_strip_upload_metadata`)
+
+Removes metadata which could identify the sender from images and audio before they are uploaded. The media itself
+is not re-encoded, so its quality is unchanged, and the parts needed to display it correctly are kept: orientation,
+colour space, etc.
+
+The upload dialog shows a "Remove location and other metadata" option, ticked by default, for files whose
+format is supported. Untick it to send a file exactly as it is. If the metadata can't be removed from a file
+then it is not uploaded. Profile, room and space avatars are always stripped while the feature is enabled.
+
+Supported formats:
+
+- JPEG
+- PNG/APNG
+- WebP
+- GIF
+- BMP
+- WAV audio
+
+Other files, including other image and audio formats and video, are uploaded unchanged.

@@ -10,17 +10,17 @@ import React, { useMemo, useState } from "react";
 import { Room } from "matrix-js-sdk/src/matrix";
 import { KnownMembership } from "matrix-js-sdk/src/types";
 import { InfoSolidIcon } from "@vector-im/compound-design-tokens/assets/web/icons";
+import { AutoHideScrollbar } from "@element-hq/web-shared-components";
 
 import { _t } from "../../../languageHandler";
 import BaseDialog from "./BaseDialog";
 import SearchBox from "../../structures/SearchBox";
-import SpaceStore from "../../../stores/spaces/SpaceStore";
 import RoomAvatar from "../avatars/RoomAvatar";
 import AccessibleButton from "../elements/AccessibleButton";
-import AutoHideScrollbar from "../../structures/AutoHideScrollbar";
 import StyledCheckbox from "../elements/StyledCheckbox";
 import MatrixClientContext from "../../../contexts/MatrixClientContext";
 import { filterBoolean } from "../../../utils/arrays";
+import { SDKContextClass } from "../../../contexts/SDKContextClass.ts";
 
 interface IProps {
     room: Room;
@@ -28,8 +28,14 @@ interface IProps {
     onFinished(this: void, rooms?: string[]): void;
 }
 
+/** A selected room we know nothing about, as we are not in it. */
+interface UnknownRoom {
+    roomId: string;
+    name: string;
+}
+
 const Entry: React.FC<{
-    room: Room;
+    room: Room | UnknownRoom;
     checked: boolean;
     onChange(this: void, value: boolean): void;
 }> = ({ room, checked, onChange }) => {
@@ -38,7 +44,7 @@ const Entry: React.FC<{
     let description;
     if (localRoom) {
         description = _t("common|n_members", { count: room.getJoinedMemberCount() });
-        const numChildRooms = SpaceStore.instance.getChildRooms(room.roomId).length;
+        const numChildRooms = SDKContextClass.instance.spaceStore.getChildRooms(room.roomId).length;
         if (numChildRooms > 0) {
             description += " · " + _t("common|n_rooms", { count: numChildRooms });
         }
@@ -67,7 +73,7 @@ const Entry: React.FC<{
 
 const addAllParents = (set: Set<Room>, room: Room): void => {
     const cli = room.client;
-    const parents = Array.from(SpaceStore.instance.getKnownParents(room.roomId)).map((parentId) =>
+    const parents = Array.from(SDKContextClass.instance.spaceStore.getKnownParents(room.roomId)).map((parentId) =>
         cli.getRoom(parentId),
     );
 
@@ -78,7 +84,7 @@ const addAllParents = (set: Set<Room>, room: Room): void => {
     });
 };
 
-const ManageRestrictedJoinRuleDialog: React.FC<IProps> = ({ room, selected = [], onFinished }) => {
+const ManageRestrictedJoinRuleDialog: React.FC<IProps> = ({ room, selected, onFinished }) => {
     const cli = room.client;
     const [newSelected, setNewSelected] = useState(new Set<string>(selected));
     const [query, setQuery] = useState("");
@@ -90,17 +96,17 @@ const ManageRestrictedJoinRuleDialog: React.FC<IProps> = ({ room, selected = [],
 
         return [
             Array.from(parents),
-            SpaceStore.instance.spacePanelSpaces.filter((s) => !parents.has(s)),
+            SDKContextClass.instance.spaceStore.spacePanelSpaces.filter((s) => !parents.has(s)),
             filterBoolean(
-                selected.map((roomId) => {
+                selected?.map((roomId) => {
                     const room = cli.getRoom(roomId);
                     if (!room) {
-                        return { roomId, name: roomId } as Room;
+                        return { roomId, name: roomId };
                     }
                     if (room.getMyMembership() !== KnownMembership.Join || !room.isSpaceRoom()) {
                         return room;
                     }
-                }),
+                }) ?? [],
             ),
         ];
     }, [cli, selected, room]);
@@ -114,7 +120,7 @@ const ManageRestrictedJoinRuleDialog: React.FC<IProps> = ({ room, selected = [],
         [spacesContainingRoom, otherJoinedSpaces, otherEntries, lcQuery],
     );
 
-    const onChange = (checked: boolean, room: Room): void => {
+    const onChange = (checked: boolean, room: Room | UnknownRoom): void => {
         if (checked) {
             newSelected.add(room.roomId);
         } else {
@@ -158,7 +164,7 @@ const ManageRestrictedJoinRuleDialog: React.FC<IProps> = ({ room, selected = [],
                     onSearch={setQuery}
                     autoFocus={true}
                 />
-                <AutoHideScrollbar className="mx_ManageRestrictedJoinRuleDialog_content">
+                <AutoHideScrollbar className="mx_AutoHideScrollbar mx_ManageRestrictedJoinRuleDialog_content">
                     {filteredSpacesContainingRoom.length > 0 ? (
                         <div className="mx_ManageRestrictedJoinRuleDialog_section">
                             <h3>

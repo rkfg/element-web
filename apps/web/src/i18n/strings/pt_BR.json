@@ -1,6 +1,5 @@
 {
     "a11y": {
-        "emoji_picker": "Seletor de emojis",
         "jump_first_invite": "Ir para o primeiro convite.",
         "message_composer": "Compositor de mensagens",
         "n_unread_messages": {
@@ -11,8 +10,6 @@
             "other": "%(count)s mensagens não lidas, incluindo menções.",
             "one": "1 menção não lida."
         },
-        "recent_rooms": "Salas recentes",
-        "room_name": "Sala %(name)s",
         "room_status_bar": "Barra de status da sala",
         "seek_bar_label": "Barra de busca de áudio",
         "unread_messages": "Mensagens não lidas."
@@ -22,7 +19,6 @@
         "accept": "Aceitar",
         "add": "Adicionar",
         "add_existing_room": "Adicionar sala existente",
-        "add_people": "Adicionar pessoas",
         "apply": "Aplicar",
         "approve": "Autorizar",
         "ask_to_join": "Pedir para participar",
@@ -31,7 +27,6 @@
         "cancel": "Cancelar",
         "change": "Alterar",
         "clear": "Limpar",
-        "click_to_copy": "Clique para copiar",
         "close": "Fechar",
         "collapse": "Recolher",
         "complete": "Concluir",
@@ -46,7 +41,6 @@
         "decline_and_block": "Recusar e bloquear",
         "decline_invite": "Recusar convite",
         "delete": "Excluir",
-        "deny": "Negar",
         "disable": "Desativar",
         "disconnect": "Desconectar",
         "dismiss": "Dispensar",
@@ -57,7 +51,6 @@
         "enter_fullscreen": "Entrar em tela cheia",
         "exit_fullscreeen": "Sair da tela cheia",
         "expand": "Expandir",
-        "explore_public_rooms": "Explorar salas públicas",
         "explore_rooms": "Explorar salas",
         "export": "Exportar",
         "forward": "Encaminhar",
@@ -69,8 +62,6 @@
         "ignore": "Bloquear",
         "import": "Importar",
         "invite": "Convidar",
-        "invite_to_space": "Convidar para o espaço",
-        "invites_list": "Convidar",
         "join": "Entrar",
         "learn_more": "Saiba mais",
         "leave": "Sair",
@@ -97,7 +88,6 @@
         "rename": "Renomear",
         "reply": "Responder",
         "reply_in_thread": "Responder no tópico",
-        "report_content": "Denunciar conteúdo",
         "report_room": "Reportar sala",
         "resend": "Reenviar",
         "reset": "Redefinir",
@@ -117,8 +107,6 @@
         "sign_out": "Sair",
         "skip": "Pular",
         "start": "Iniciar",
-        "start_chat": "Iniciar conversa",
-        "start_new_chat": "Comece um novo bate-papo",
         "stop": "Pare",
         "submit": "Enviar",
         "subscribe": "Inscrever-se",
@@ -219,10 +207,7 @@
         "log_in_new_account": "<a>Entrar</a> em sua nova conta.",
         "logout_dialog": {
             "description": "Deseja mesmo sair?",
-            "megolm_export": "Exportar chaves manualmente",
             "setup_key_backup_title": "Você perderá acesso às suas mensagens criptografadas",
-            "setup_secure_backup_description_1": "As mensagens estão protegidas com a criptografia de ponta a ponta. Somente você e o(s) destinatário(s) têm as chaves para ler essas mensagens.",
-            "setup_secure_backup_description_2": "Quando você se desconectar, essas chaves serão excluídas desse dispositivo, o que significa que você não poderá ler mensagens criptografadas, a menos que tenha as chaves delas em seus outros dispositivos ou tenha feito backup delas no servidor.",
             "skip_key_backup": "Não quero minhas mensagens criptografadas"
         },
         "misconfigured_body": "Entre em contato com o administrador do %(brand)s para verificar se há entradas inválidas ou duplicadas nas <a>suas configurações</a>.",
@@ -274,7 +259,6 @@
             "point_the_camera": "Escaneie o código QR mostrado aqui",
             "scan_code_instruction": "Digitalize o código QR com outro dispositivo",
             "scan_qr_code": "Iniciar sessão com código QR",
-            "security_code": "Código de segurança",
             "security_code_prompt": "Se solicitado, insira o código abaixo em seu outro dispositivo.",
             "select_qr_code": "Selecione \"%(scanQRCode)s”",
             "unsupported_explainer": "Seu provedor de conta não suporta o login em um novo dispositivo com um código QR.",
@@ -480,7 +464,6 @@
         "encrypted": "Criptografada",
         "error": "Erro",
         "faq": "Perguntas frequentes",
-        "favourites": "Favoritos",
         "feedback": "Fale conosco",
         "filter_results": "Filtrar resultados",
         "forward_message": "Encaminhar",
@@ -488,7 +471,6 @@
         "go_to_settings": "Ir para as configurações",
         "guest": "Convidado",
         "help": "Ajuda",
-        "historical": "Histórico",
         "home": "Início",
         "homeserver": "Servidor local",
         "identity_server": "Servidor de identidade",
@@ -500,13 +482,11 @@
         "light": "Claro",
         "loading": "Carregando...",
         "location": "Localidade",
-        "low_priority": "Baixa prioridade",
         "matrix": "Matrix",
         "message": "Mensagem",
         "message_layout": "Aparência da mensagem",
         "message_timestamp_invalid": "Data/hora inválido",
         "microphone": "Microfone",
-        "model": "Modelo",
         "moderation_and_safety": "Moderação e segurança",
         "modern": "Moderno",
         "mute": "Mudo",
@@ -551,7 +531,6 @@
         "save": "Salvar",
         "saved": "Salvo",
         "saving": "Salvando...",
-        "secure_backup": "Backup online",
         "select_all": "Selecionar tudo",
         "server": "Servidor",
         "settings": "Configurações",
@@ -565,7 +544,6 @@
         "success": "Sucesso",
         "suggestions": "Sugestões",
         "support": "Suporte",
-        "system_alerts": "Alertas do sistema",
         "theme": "Tema",
         "thread": "Tópico",
         "threads": "Tópicos",
@@ -582,7 +560,6 @@
         "username": "Nome de usuário",
         "verified": "Verificado",
         "version": "Versão",
-        "video": "Vídeo",
         "video_room": "Sala de vídeo",
         "view_message": "Ver mensagem",
         "warning": "Atenção"
@@ -902,22 +879,6 @@
     },
     "dialog_close_label": "Fechar caixa de diálogo",
     "download_completed": "Download Concluído",
-    "emoji": {
-        "categories": "Categorias",
-        "category_activities": "Atividades",
-        "category_animals_nature": "Animais e natureza",
-        "category_flags": "Bandeiras",
-        "category_food_drink": "Comidas e bebidas",
-        "category_frequently_used": "Mais usados",
-        "category_objects": "Objetos",
-        "category_smileys_people": "Sorrisos e pessoas",
-        "category_symbols": "Símbolos",
-        "category_travel_places": "Viagem e lugares",
-        "quick_reactions": "Reações rápidas"
-    },
-    "emoji_picker": {
-        "cancel_search_label": "Cancelar busca"
-    },
     "empty_room": "Sala vazia",
     "empty_room_was_name": "Sala vazia (era %(oldName)s)",
     "encryption": {
@@ -976,21 +937,9 @@
             "warning": "Se você não excluiu a opção de recuperação, um invasor pode estar tentando acessar sua conta. Altere a senha da sua conta e defina imediatamente uma nova opção de recuperação nas Configurações."
         },
         "set_up_recovery": "Configurar a recuperação",
-        "set_up_recovery_toast_description": "Gere uma chave de recuperação que possa ser usada para restaurar seu histórico de mensagens criptografadas caso você perca o acesso aos seus dispositivos.",
         "set_up_toast_title": "Configurar o backup online",
-        "setup_secure_backup": {
-            "explainer": "Faça o backup das suas chaves antes de sair, para evitar perdê-las."
-        },
         "turn_on_key_storage": "Ativar o armazenamento de chaves",
         "turn_on_key_storage_description": "Armazene sua identidade criptográfica e as chaves de mensagem com segurança no servidor. Isso permitirá que você visualize seu histórico de mensagens em qualquer novo dispositivo.",
-        "udd": {
-            "interactive_verification_button": "Verificar interativamente por emoji",
-            "other_ask_verify_text": "Peça a este usuário para confirmar a sessão dele, ou confirme-a manualmente abaixo.",
-            "other_new_session_text": "%(name)s (%(userId)s) entrou em uma nova sessão sem confirmá-la:",
-            "own_ask_verify_text": "Confirme suas outras sessões usando uma das opções abaixo.",
-            "own_new_session_text": "Você entrou em uma nova sessão sem confirmá-la:",
-            "title": "Não confiável"
-        },
         "unable_to_setup_keys_error": "Não foi possível configurar as chaves",
         "verification": {
             "accepting": "Aceitando…",
@@ -1376,7 +1325,6 @@
             "preparing": "Preparando convites..."
         },
         "recents_section": "Conversas recentes",
-        "room_failed_partial": "Nós enviamos aos outros, mas as pessoas abaixo não puderam ser convidadas para <RoomName/>",
         "room_failed_partial_title": "Alguns convites não puderam ser enviados",
         "room_failed_title": "Falha ao convidar usuários para %(roomName)s",
         "send_link_prompt": "Ou envie o link do convite",
@@ -1491,18 +1439,13 @@
         "bridge_state_workspace": "Espaço de trabalho: <networkLink/>",
         "click_for_info": "Clique para mais informações",
         "currently_experimental": "Atualmente experimental.",
-        "custom_themes": "Permite adicionar temas personalizados",
-        "dynamic_room_predecessors": "Predecessores de salas dinâmicas",
-        "dynamic_room_predecessors_description": "Habilitar MSC3946 (para dar suporte a arquivos de chat para quem chegar mais tarde)",
         "element_call_video_rooms": "Salas de vídeo Element Call",
         "exclude_insecure_devices": "Excluir dispositivos inseguros ao enviar/receber mensagens",
         "exclude_insecure_devices_description": "Quando esse modo estiver ativado, as mensagens criptografadas não serão compartilhadas com dispositivos não verificados e as mensagens de dispositivos não verificados serão mostradas como um erro. Observe que, se você ativar esse modo, talvez não consiga se comunicar com usuários que não verificaram seus dispositivos.",
         "experimental_description": "Está se sentindo experimental? Experimente nossas últimas ideias em desenvolvimento. Esses recursos não estão finalizados; eles podem ser instáveis, podem mudar ou podem ser descartados completamente.<a> Saiba mais</a> .",
         "experimental_section": "Pré-visualizações antecipadas",
         "extended_profiles_msc_support": "Requer que seu servidor ofereça suporte ao MSC4133",
-        "feature_disable_call_per_sender_encryption": "Desativar a criptografia por remetente para Element Call",
         "feature_wysiwyg_composer_description": "Use rich text em vez de Markdown no compositor de mensagens.",
-        "group_calls": "Nova experiência de chamada em grupo",
         "group_developer": "Desenvolvedor",
         "group_encryption": "Criptografia",
         "group_experimental": "Experimental",
@@ -1511,13 +1454,11 @@
         "group_profile": "Perfil",
         "group_rooms": "Salas",
         "group_spaces": "Espaços",
-        "group_themes": "Temas",
         "group_threads": "Tópicos",
         "group_ui": "Interface do usuário",
         "group_voip": "Voz e vídeo",
         "group_widgets": "Widgets",
         "hidebold": "Ocultar ponto de notificação (exibir somente emblemas de contadores)",
-        "html_topic": "Mostrar representação HTML dos tópicos da sala",
         "join_beta": "Participe da versão beta",
         "join_beta_reload": "Aderir à versão beta irá recarregar %(brand)s.",
         "jump_to_date": "Ir para a data (adiciona cabeçalhos /jumptodate e pular para a data)",
@@ -1529,20 +1470,16 @@
         "location_share_live_description": "Implementação temporária. As localizações persistem no histórico da sala.",
         "mjolnir": "Novas formas de ignorar as pessoas",
         "msc3531_hide_messages_pending_moderation": "Permitir que os moderadores ocultem mensagens com moderação pendente.",
-        "new_room_list": "Habilitar nova lista de salas",
         "notification_settings": "Novas configurações de notificação",
         "notification_settings_beta_caption": "Apresentamos uma maneira mais simples de alterar suas configurações de notificação. Personalize o seu %(brand)s, da forma que quiser.",
         "notification_settings_beta_title": "Configurações de notificação",
         "notifications": "Ative o painel de notificações no cabeçalho da sala",
         "render_reaction_images": "Renderizar imagens personalizadas em reações",
         "render_reaction_images_description": "Às vezes chamados de “emojis personalizados”.",
-        "report_to_moderators": "Reportar aos moderadores",
-        "report_to_moderators_description": "Em salas que aceitam moderação, o botão \"Denunciar\" permitirá que você denuncie abusos aos moderadores da sala.",
         "sliding_sync": "Modo Sliding Sync",
         "sliding_sync_description": "Em desenvolvimento ativo, não pode ser desativado.",
         "sliding_sync_disabled_notice": "Saia e entre novamente para desativar",
         "sliding_sync_server_no_support": "Seu servidor não tem suporte",
-        "under_active_development": "Em desenvolvimento ativo.",
         "unrealiable_e2e": "Não confiável em salas criptografadas",
         "video_rooms": "Salas de vídeo",
         "video_rooms_a_new_way_to_chat": "Uma nova maneira de conversar por voz e vídeo em %(brand)s .",
@@ -1591,15 +1528,10 @@
     "language_dropdown_label": "Menu suspenso de idiomas",
     "leave_room_dialog": {
         "last_person_warning": "Você é a única pessoa aqui. Se você sair, ninguém poderá se juntar no futuro, inclusive você.",
-        "leave_room_question": "Tem certeza de que deseja sair da sala '%(roomName)s'?",
-        "leave_space_question": "Tem certeza de que deseja sair desse espaço '%(spaceName)s'?",
         "room_leave_admin_warning": "Você é o único administrador nesta sala. Se você sair, ninguém poderá alterar as configurações da sala ou realizar outras ações importantes.",
         "room_leave_mod_warning": "Você é o único moderador nesta sala. Se você sair, ninguém poderá alterar as configurações da sala ou realizar outras ações importantes.",
         "room_rejoin_warning": "Esta sala não é pública. Você não poderá entrar novamente sem um convite.",
         "space_rejoin_warning": "Este espaço não é público. Você não poderá entrar novamente sem um convite."
-    },
-    "left_panel": {
-        "open_dial_pad": "Abrir o teclado de discagem"
     },
     "lightbox": {
         "rotate_left": "Girar para a esquerda",
@@ -1664,7 +1596,6 @@
     },
     "member_list_back_action_label": "Membros da sala",
     "message_edit_dialog_title": "Edições na mensagem",
-    "migrating_crypto": "Aguente firme. Estamos atualizando %(brand)s para tornar a criptografia mais rápida e confiável.",
     "mobile_guide": {
         "toast_accept": "Usar o aplicativo",
         "toast_description": "%(brand)s é experimental em um navegador da Web móvel. Para uma melhor experiência e os recursos mais recentes, use nosso aplicativo nativo gratuito.",
@@ -1699,7 +1630,6 @@
         "mentions_and_keywords": "@menções e palavras-chave",
         "mentions_and_keywords_description": "Receba notificações apenas com menções e palavras-chave conforme definido em suas <a>configurações</a>",
         "mentions_keywords": "Menções e palavras-chave!",
-        "message_didnt_send": "A mensagem não foi enviada. Clique para mais informações.",
         "mute_description": "Você não receberá nenhuma notificação"
     },
     "notifier": {
@@ -1786,7 +1716,6 @@
     },
     "quick_settings": {
         "all_settings": "Todas as configurações",
-        "metaspace_section": "Fixar na barra lateral",
         "sidebar_settings": "Mais opções",
         "title": "Configurações rápidas"
     },
@@ -1804,25 +1733,10 @@
     },
     "report_content": {
         "description": "Denunciar essa mensagem enviará seu “ID de evento” exclusivo ao administrador do seu servidor doméstico. Se as mensagens nesta sala forem criptografadas, o administrador do servidor doméstico não poderá ler o texto da mensagem nem visualizar arquivos ou imagens.",
-        "disagree": "Discordo",
-        "error_create_room_moderation_bot": "Não é possível criar espaço com o bot de moderação",
         "hide_messages_from_user": "Marque se você deseja ocultar todas as mensagens atuais e futuras desse usuário.",
         "ignore_user": "Ignorar usuário",
-        "illegal_content": "Conteúdo ilegal",
         "missing_reason": "Por favor, descreva porque você está reportando.",
-        "nature": "Escolha uma natureza e descreva o que torna essa mensagem abusiva.",
-        "nature_disagreement": "O que esse usuário está escrevendo está errado.\nIsso será relatado aos moderadores da sala.",
-        "nature_illegal": "Este usuário está exibindo comportamento ilegal, por exemplo, expondo pessoas (doxxing) ou ameaçando de violência.\nIsso será relatado aos moderadores da sala, que podem encaminhar isso às autoridades legais.",
-        "nature_nonstandard_admin": "Esta sala é dedicada a conteúdo ilegal ou tóxico ou os moderadores não conseguem moderar conteúdo ilegal ou tóxico.\nIsso será relatado aos administradores do %(homeserver)s.",
-        "nature_nonstandard_admin_encrypted": "Esta sala é dedicada a conteúdo ilegal ou tóxico ou os moderadores não conseguem moderar conteúdo ilegal ou tóxico.\nIsso será relatado aos administradores do %(homeserver)s. Os administradores NÃO poderão ler o conteúdo criptografado desta sala.",
-        "nature_other": "Qualquer outro motivo. Descreva o problema.\nIsso será relatado aos moderadores da sala.",
-        "nature_spam": "Esse usuário está enviando spam para a sala com anúncios, links para anúncios ou propaganda.\nIsso será relatado aos moderadores da sala.",
-        "nature_toxic": "Esse usuário está exibindo comportamento tóxico, por exemplo, insultando outros usuários ou compartilhando conteúdo somente para adultos em um sala para menores de idade ou violando as regras desta sala. Isso será relatado aos moderadores da sala.",
-        "other_label": "Outros",
-        "report_content_to_homeserver": "Denunciar conteúdo ao administrador do seu servidor principal",
-        "report_entire_room": "Denunciar a sala inteira",
-        "spam_or_propaganda": "Spam ou propaganda",
-        "toxic_behaviour": "Comportamento tóxico"
+        "report_content_to_homeserver": "Denunciar conteúdo ao administrador do seu servidor principal"
     },
     "report_room": {
         "description": "Denuncie esta sala ao administrador do seu servidor. Isso enviará a ID exclusiva da sala, mas se as mensagens forem criptografadas, o administrador não poderá lê-las nem visualizar os arquivos compartilhados.",
@@ -1833,8 +1747,6 @@
         "count_of_successfully_restored_keys": "%(sessionCount)s chaves foram restauradas com sucesso",
         "enter_key_description": "Acesse o seu histórico de mensagens seguras e configure as mensagens seguras, ao inserir a sua Chave de Recuperação.",
         "enter_key_title": "Digite a Chave de Recuperação",
-        "enter_phrase_description": "Acesse o seu histórico de mensagens seguras e configure mensagens seguras digitando a sua Frase de Segurança.",
-        "enter_phrase_title": "Digite a Frase de Segurança",
         "incorrect_security_phrase_dialog": "O backup não pôde ser descriptografado com esta Frase de Segurança: verifique se você digitou a Frase de Segurança correta.",
         "incorrect_security_phrase_title": "Frase de Segurança incorreta",
         "key_backup_warning": "<b>Atenção</b>: você só deve configurar o backup de chave em um computador de sua confiança.",
@@ -1846,7 +1758,6 @@
         "load_error_content": "Não foi possível carregar o status do backup",
         "load_keys_progress": "%(completed)s de %(total)s chaves restauradas",
         "no_backup_error": "Nenhum backup encontrado!",
-        "phrase_forgotten_text": "Se você esqueceu a sua Frase de Segurança, você pode <button1>usar a sua Chave de Recuperação</button1> ou <button2>definir novas opções de recuperação</button2>",
         "recovery_key_mismatch_description": "O backup não pôde ser descriptografado com essa chave de recuperação: verifique se você inseriu a chave de recuperação correta.",
         "recovery_key_mismatch_title": "Incompatibilidade da chave de recuperação",
         "restore_failed_error": "Não foi possível restaurar o backup"
@@ -2015,7 +1926,6 @@
         "join_button_account": "Inscrever-se",
         "join_failed_needs_invite": "Para ver %(roomName)s, você precisa de um convite",
         "join_the_discussion": "Participar da discussão",
-        "join_title": "Entre na sala para participar",
         "join_title_account": "Participar da conversa com uma conta",
         "joining": "Juntando-se…",
         "joining_room": "Entrando na sala…",
@@ -2092,41 +2002,16 @@
         "waiting_for_join_title": "Aguardando​•​que​•​os​•​usuários​•​se​•​juntem​•​a​•​%(brand)s"
     },
     "room_list": {
-        "add_room_label": "Adicionar sala",
         "add_space_label": "Adicionar espaço",
-        "breadcrumbs_empty": "Nenhuma sala foi visitada recentemente",
-        "breadcrumbs_label": "Salas visitadas recentemente",
         "failed_add_tag": "Falha ao adicionar a tag %(tagName)s para a sala",
         "failed_remove_tag": "Falha ao remover a tag %(tagName)s da sala",
         "failed_set_dm_tag": "Falha ao definir a marca de mensagem direta",
-        "home_menu_label": "Opções do Início",
-        "join_public_room_label": "Entrar na sala pública",
-        "joining_rooms_status": {
-            "one": "Entrando na %(count)s sala",
-            "other": "Entrando atualmente em %(count)s salas"
-        },
         "list_title": "Lista de salas",
         "more_options": {
             "leave_room": "Sair da sala"
         },
         "notification_options": "Alterar notificações",
-        "redacting_messages_status": {
-            "one": "Atualmente removendo mensagens em %(count)s sala",
-            "other": "Atualmente removendo mensagens em %(count)s salas"
-        },
-        "show_less": "Mostrar menos",
-        "show_n_more": {
-            "other": "Mostrar %(count)s a mais",
-            "one": "Mostrar %(count)s a mais"
-        },
-        "show_previews": "Mostrar pré-visualizações de mensagens",
-        "sort_by": "Classificar por",
-        "sort_by_activity": "Atividade recente",
-        "sort_by_alphabet": "De A a Z",
-        "sort_unread_first": "Mostrar salas não lidas em primeiro",
-        "space_menu_label": "Menu de %(spaceName)s",
-        "sublist_options": "Opções da Lista",
-        "suggested_rooms_heading": "Salas sugeridas"
+        "show_less": "Mostrar menos"
     },
     "room_settings": {
         "access": {
@@ -2447,11 +2332,6 @@
             "custom_font_description": "Defina o nome de uma fonte instalada no seu sistema e o %(brand)s tentará usá-la.",
             "custom_font_name": "Nome da fonte do sistema",
             "custom_font_size": "Usar tamanho personalizado",
-            "custom_theme_add": "Adicionar tema personalizado",
-            "custom_theme_downloading": "Baixando tema personalizado...",
-            "custom_theme_error_downloading": "Erro ao baixar o tema",
-            "custom_theme_help": "Insira o URL de um tema personalizado que você deseja aplicar.",
-            "custom_theme_invalid": "Esquema inválido de tema.",
             "dialog_title": "<strong>Configurações:</strong> Aparência",
             "font_size": "Tamanho da fonte",
             "font_size_default": "%(fontSize)s (padrão)",
@@ -2502,14 +2382,6 @@
             },
             "confirm_key_storage_off": "Tem certeza de que deseja manter o armazenamento de chaves desativado?",
             "confirm_key_storage_off_description": "Se você sair de todos os seus dispositivos, perderá o histórico de mensagens e precisará verificar todos os seus contatos existentes novamente. <a>Saiba mais</a>",
-            "delete_key_storage": {
-                "breadcrumb_page": "Excluir armazenamento de chaves",
-                "confirm": "Excluir armazenamento de chaves",
-                "description": "A exclusão do armazenamento de chaves removerá sua identidade criptográfica e as chaves de mensagem do servidor e desativará os seguintes recursos de segurança:",
-                "list_first": "Você não terá histórico de mensagens criptografadas em novos dispositivos",
-                "list_second": "Você perderá o acesso às suas mensagens criptografadas se estiver desconectado de %(brand)s em todos os lugares",
-                "title": "Tem certeza de que deseja desativar o armazenamento de chaves e excluí-lo?"
-            },
             "device_not_verified_button": "Verificar este dispositivo",
             "device_not_verified_description": "Você precisa verificar este dispositivo para visualizar suas configurações de criptografia.",
             "device_not_verified_title": "Dispositivo não verificado",
@@ -2526,7 +2398,6 @@
                 "change_recovery_key": "Alterar chave de recuperação",
                 "change_recovery_key_description": "Anote esta nova chave de recuperação em algum lugar seguro. Então clique em Continue para confirmar a alteração.",
                 "change_recovery_key_title": "Alterar a chave de recuperação?",
-                "description": "Recupere sua identidade criptográfica e histórico de mensagens com uma chave de recuperação se você tiver perdido todos os seus dispositivos existentes.",
                 "enter_key_error": "A chave de recuperação que você inseriu não está correta.",
                 "enter_recovery_key": "Insira a chave de recuperação",
                 "forgot_recovery_key": "Esqueceu a chave de recuperação?",
@@ -2537,10 +2408,8 @@
                 "set_up_recovery_confirm_button": "Concluir a configuração",
                 "set_up_recovery_confirm_description": "Digite a chave de recuperação mostrada na tela anterior para concluir a configuração da recuperação.",
                 "set_up_recovery_confirm_title": "Digite sua chave de recuperação para confirmar",
-                "set_up_recovery_description": "Seu armazenamento de chaves é protegido por uma chave de recuperação. Se precisar de uma nova chave de recuperação após a configuração, você pode recriá-la selecionando '%(changeRecoveryKeyButton)s'.",
                 "set_up_recovery_save_key_description": "Anote essa chave de recuperação em algum lugar seguro, como um gerenciador de senhas, uma nota criptografada ou um cofre físico.",
                 "set_up_recovery_save_key_title": "Salve sua chave de recuperação",
-                "set_up_recovery_secondary_description": "Depois de clicar em continuar, geraremos uma chave de recuperação para você.",
                 "title": "Recuperação"
             },
             "title": "Criptografia"
@@ -2793,8 +2662,6 @@
             "bulk_options_accept_all_invites": "Aceite todos os convites de %(invitedRooms)s",
             "bulk_options_reject_all_invites": "Recusar todos os %(invitedRooms)s convites",
             "bulk_options_section": "Opções em massa",
-            "dehydrated_device_description": "O recurso de dispositivo offline permite que você receba mensagens criptografadas mesmo quando você não está conectado a nenhum dispositivo",
-            "dehydrated_device_enabled": "Dispositivo offline habilitado",
             "dialog_title": "<strong>Configurações:</strong> Segurança e Privacidade",
             "e2ee_default_disabled_warning": "O administrador do servidor desativou a criptografia de ponta a ponta por padrão em salas privadas e em conversas.",
             "enable_message_search": "Ativar busca de mensagens em salas criptografadas",
@@ -2829,7 +2696,6 @@
         "send_typing_notifications": "Permitir que saibam quando eu estiver digitando",
         "sessions": {
             "best_security_note": "Para maior segurança, verifique suas sessões e saia de qualquer sessão que você não reconhece ou não usa mais.",
-            "browser": "Navegador",
             "confirm_sign_out": {
                 "other": "Confirme a saída destes dispositivos",
                 "one": "Confirme a saída deste dispositivo"
@@ -2880,7 +2746,6 @@
             "no_sessions": "Nenhuma sessão encontrada.",
             "no_unverified_sessions": "Nenhuma sessão não verificada foi encontrada.",
             "no_verified_sessions": "Nenhuma sessão verificada foi encontrada.",
-            "os": "Sistema operacional",
             "other_sessions_heading": "Outras sessões",
             "push_heading": "Notificações push",
             "push_subheading": "Receber notificações push nesta sessão.",
@@ -2928,7 +2793,6 @@
             "web_session": "Sessão web"
         },
         "show_avatar_changes": "Mostrar alterações na foto do perfil",
-        "show_breadcrumbs": "Mostrar atalhos para salas recentemente visualizadas acima da lista de salas",
         "show_chat_effects": "Mostrar efeitos na conversa (por exemplo: animações ao receber confetes)",
         "show_displayname_changes": "Mostrar alterações de nome e sobrenome",
         "show_join_leave": "Mostrar mensagens de entrada/saída (convites/remoções/bans não são afetados)",
@@ -2941,13 +2805,11 @@
         "showbold": "Mostrar todas as atividades na lista de salas (pontos ou número de mensagens não lidas)",
         "sidebar": {
             "dialog_title": "<strong>Configurações:</strong> Barra lateral",
-            "metaspaces_favourites_description": "Agrupe todas as suas salas e pessoas favoritas em um só lugar.",
             "metaspaces_home_all_rooms": "Mostrar todas as salas",
             "metaspaces_home_all_rooms_description": "Mostre todas as suas salas no Início, mesmo que elas estejam em um espaço.",
             "metaspaces_home_description": "A página inicial é útil para obter uma visão geral de tudo.",
             "metaspaces_orphans": "Salas fora de um espaço",
             "metaspaces_orphans_description": "Agrupe todas as suas salas que não fazem parte de um espaço em um só lugar.",
-            "metaspaces_people_description": "Agrupe todas as suas pessoas em um só lugar.",
             "metaspaces_subsection": "Espaços para mostrar",
             "metaspaces_video_rooms": "Salas de vídeo e conferências",
             "metaspaces_video_rooms_description": "Agrupar todas as salas de vídeo e conferências privadas.",
@@ -2974,7 +2836,6 @@
             "audio_output": "Caixa de som",
             "audio_output_empty": "Nenhuma caixa de som detectada",
             "auto_gain_control": "Controle de ganho automático",
-            "connection_section": "Conexão",
             "dialog_title": "<strong>Configurações:</strong> Voz e Vídeo",
             "echo_cancellation": "Cancelamento de eco",
             "enable_fallback_ice_server": "Permitir servidor de assistência de chamada de fallback (%(server)s)",
@@ -3157,12 +3018,6 @@
     "space_settings": {
         "title": "Configurações - %(spaceName)s"
     },
-    "spaces": {
-        "error_no_permission_add_room": "Você não tem permissão para adicionar salas neste espaço",
-        "error_no_permission_add_space": "Você não tem permissão para adicionar espaços a este espaço",
-        "error_no_permission_create_room": "Você não tem permissão para criar novas salas neste espaço",
-        "error_no_permission_invite": "Você não tem permissão para convidar pessoas para este espaço"
-    },
     "spotlight": {
         "public_rooms": {
             "network_dropdown_add_dialog_description": "Digite o nome do novo servidor que você deseja explorar.",
@@ -3250,9 +3105,7 @@
         "show_thread_filter": "Exibir:"
     },
     "threads_activity_centre": {
-        "header": "Atividade de tópicos",
-        "no_rooms_with_threads_notifs": "Você ainda não tem salas com notificações de tópicos.",
-        "no_rooms_with_unread_threads": "Você ainda não tem salas com tópicos não lidos."
+        "header": "Atividade de tópicos"
     },
     "time": {
         "date_at_time": "%(date)s às %(time)s",
@@ -3289,7 +3142,6 @@
         "download_action_downloading": "Baixando",
         "download_failed": "Falha no download",
         "download_failed_description": "Ocorreu um erro ao baixar esse arquivo",
-        "e2e_state": "Estado da criptografia de ponta a ponta",
         "edits": {
             "tooltip_label": "Editado em %(date)s. Clique para ver edições.",
             "tooltip_sub": "Clicar para ver edições",
@@ -3526,10 +3378,6 @@
             "error_loading": "Não é possível carregar o evento que foi respondido, ele não existe ou você não tem permissão para visualizá-lo.",
             "in_reply_to": "<a>Em resposta a</a> <pill>",
             "in_reply_to_for_export": "Em resposta a <a>esta mensagem</a>"
-        },
-        "scalar_starter_link": {
-            "dialog_description": "Você será redirecionado para um site de terceiros para poder autenticar a sua conta, tendo em vista usar o serviço %(integrationsUrl)s. Deseja prosseguir?",
-            "dialog_title": "Adicionar uma integração"
         },
         "self_redaction": "Mensagem apagada",
         "send_state_encrypting": "Criptografando sua mensagem...",
@@ -3927,8 +3775,6 @@
             "see_avatar_change_this_room": "Veja quando a foto desta sala for alterada",
             "see_event_type_sent_active_room": "Veja eventos de <b>%(eventType)s</b> enviados nesta sala ativa",
             "see_event_type_sent_this_room": "Veja eventos de <b>%(eventType)s</b> postados nesta sala",
-            "see_images_sent_active_room": "Veja as fotos enviadas nesta sala ativa",
-            "see_images_sent_this_room": "Veja as fotos enviadas nesta sala",
             "see_messages_sent_active_room": "Veja as mensagens enviadas nesta sala ativa",
             "see_messages_sent_this_room": "Veja as mensagens enviadas nesta sala",
             "see_msgtype_sent_active_room": "Veja mensagens de <b>%(msgtype)s</b> enviadas nesta sala ativa",
@@ -3937,24 +3783,16 @@
             "see_name_change_this_room": "Veja quando o nome desta sala for alterado",
             "see_sent_emotes_active_room": "Veja emojis enviados nesta sala ativa",
             "see_sent_emotes_this_room": "Veja emojis enviados nesta sala",
-            "see_sent_files_active_room": "Veja os arquivos enviados nesta sala ativa",
-            "see_sent_files_this_room": "Veja os arquivos enviados nesta sala",
             "see_sticker_posted_active_room": "Veja quando alguém enviar uma figurinha nesta sala ativa",
             "see_sticker_posted_this_room": "Veja quando uma figurinha for enviada nesta sala",
             "see_text_messages_sent_active_room": "Veja as mensagens de texto enviadas nesta sala ativa",
             "see_text_messages_sent_this_room": "Veja as mensagens de texto enviadas nesta sala",
             "see_topic_change_active_room": "Veja quando a descrição for alterada nesta sala ativa",
             "see_topic_change_this_room": "Veja quando a descrição for alterada nesta sala",
-            "see_videos_sent_active_room": "Veja os vídeos enviados nesta sala ativa",
-            "see_videos_sent_this_room": "Veja os vídeos enviados nesta sala",
             "send_emotes_active_room": "Enviar emojis nesta sala ativa",
             "send_emotes_this_room": "Enviar emojis nesta sala",
             "send_event_type_active_room": "Enviar eventos de <b>%(eventType)s</b> nesta sala ativa",
             "send_event_type_this_room": "Enviar eventos de <b>%(eventType)s</b> nesta sala",
-            "send_files_active_room": "Enviar arquivos nesta sala ativa",
-            "send_files_this_room": "Enviar arquivos nesta sala",
-            "send_images_active_room": "Enviar fotos nesta sala ativa",
-            "send_images_this_room": "Enviar fotos nesta sala",
             "send_messages_active_room": "Enviar mensagens nesta sala ativa",
             "send_messages_this_room": "Enviar mensagens nesta sala",
             "send_msgtype_active_room": "Enviar mensagens de <b>%(msgtype)s</b> nesta sala ativa",
@@ -3965,8 +3803,6 @@
             "send_stickers_this_room_as_you": "Enviar figurinhas para esta sala",
             "send_text_messages_active_room": "Enviar mensagens de texto nesta sala ativa",
             "send_text_messages_this_room": "Enviar mensagens de texto nesta sala",
-            "send_videos_active_room": "Enviar vídeos nesta sala ativa",
-            "send_videos_this_room": "Enviar vídeos nesta sala",
             "specific_room": "O de cima, mas em <Room /> também",
             "switch_room": "Alterar a sala que você está vendo",
             "switch_room_message_user": "Alterar a sala, mensagem ou usuário que você está visualizando"
@@ -3974,13 +3810,7 @@
         "close_to_view_right_panel": "Feche este widget para visualizá-lo neste painel",
         "context_menu": {
             "delete": "Remover widget",
-            "delete_warning": "Remover um widget o remove para todas as pessoas desta sala. Tem certeza que quer remover este widget?",
-            "move_left": "Mover para a esquerda",
-            "move_right": "Mover para a direita",
-            "remove": "Remover para todos",
-            "revoke": "Revogar permissões",
-            "screenshot": "Tirar uma foto",
-            "start_audio_stream": "Iniciar transmissão de áudio"
+            "delete_warning": "Remover um widget o remove para todas as pessoas desta sala. Tem certeza que quer remover este widget?"
         },
         "cookie_warning": "Este widget pode usar cookies.",
         "error_hangup_description": "Você foi desconectado da chamada. (Erro: %(message)s)",

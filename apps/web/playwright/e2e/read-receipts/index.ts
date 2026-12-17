@@ -8,7 +8,7 @@ Please see LICENSE files in the repository root for full details.
 
 import type { JSHandle, Locator, Page } from "@playwright/test";
 import type { MatrixEvent, Room, IndexedDBStore, ReceiptType } from "matrix-js-sdk/src/matrix";
-import { test as base, expect } from "../../element-web-test";
+import { test as base, expect, type Fixtures } from "../../element-web-test";
 import { type Bot } from "../../pages/bot";
 import { type Client } from "../../pages/client";
 import { type ElementAppPage } from "../../pages/ElementAppPage";
@@ -23,9 +23,9 @@ type RoomRef = { name: string; roomId: string };
  * - Invite the bot to both rooms and ensure that it has joined
  */
 export const test = base.extend<{
-    roomAlphaName?: string;
+    roomAlphaName: string;
     roomAlpha: RoomRef;
-    roomBetaName?: string;
+    roomBetaName: string;
     roomBeta: RoomRef;
     msg: MessageBuilder;
     util: Helpers;
@@ -35,13 +35,13 @@ export const test = base.extend<{
 
     roomAlphaName: "Room Alpha",
     roomAlpha: async ({ roomAlphaName: name, app, user, bot }, use) => {
-        const roomId = await app.client.createRoom({ name, invite: [bot.credentials.userId] });
+        const roomId = await app.client.createRoom({ name, invite: [bot.credentials!.userId] });
         await bot.awaitRoomMembership(roomId);
         await use({ name, roomId });
     },
     roomBetaName: "Room Beta",
     roomBeta: async ({ roomBetaName: name, app, user, bot }, use) => {
-        const roomId = await app.client.createRoom({ name, invite: [bot.credentials.userId] });
+        const roomId = await app.client.createRoom({ name, invite: [bot.credentials!.userId] });
         await bot.awaitRoomMembership(roomId);
         await use({ name, roomId });
     },
@@ -52,6 +52,26 @@ export const test = base.extend<{
         await use(new Helpers(page, app, bot));
     },
 });
+
+/**
+ * Stops Synapse rotating its notification counts, for the tests of redactions.
+ *
+ * Every 30 seconds Synapse rotates the notifications it has stored into a summary for each room. Redacting a message
+ * deletes its notification, but not its share of a summary that already counts it
+ * (https://github.com/element-hq/synapse/issues/15698), so a rotation between a message and its redaction left the
+ * room counting the redacted message, and the test failed. Without rotation, Synapse counts the stored notifications.
+ *
+ * `synapseConfig` is worker-scoped, so use this at the top level of a spec file.
+ */
+export const noNotificationRotation: Fixtures = {
+    synapseConfig: [
+        async ({ synapseConfig }, use) => {
+            // Rotation is a background task, so run those on a worker that does not exist
+            await use({ ...synapseConfig, run_background_tasks_on: "no_such_worker" });
+        },
+        { scope: "worker" },
+    ],
+};
 
 /**
  * A utility that is able to find messages based on their content, by looking
@@ -159,7 +179,7 @@ export class MessageBuilder {
                         ev.getRelation()?.rel_type === "m.thread"
                             ? {
                                   rel_type: "m.thread",
-                                  event_id: ev.getRelation().event_id,
+                                  event_id: ev.getRelation()!.event_id,
                               }
                             : {};
 
@@ -222,11 +242,11 @@ export class MessageBuilder {
             public async performAction(bot: Bot, room: JSHandle<Room>): Promise<void> {
                 const ev = await this.messageFinder.getMessage(room, targetMessage, true);
                 const { id, threadId } = await ev.evaluate((ev) => ({
-                    id: ev.getId(),
+                    id: ev.getId()!,
                     threadId: !ev.isThreadRoot ? ev.threadRootId : undefined,
                 }));
                 const roomId = await room.evaluate((room) => room.roomId);
-                await bot.reactToMessage(roomId, threadId, id, reaction);
+                await bot.reactToMessage(roomId, threadId ?? null, id, reaction);
             }
         })(this);
     }
@@ -240,11 +260,11 @@ export class MessageBuilder {
             public async performAction(bot: Bot, room: JSHandle<Room>): Promise<void> {
                 const ev = await this.messageFinder.getMessage(room, targetMessage, true);
                 const { id, threadId } = await ev.evaluate((ev) => ({
-                    id: ev.getId(),
+                    id: ev.getId()!,
                     threadId: !ev.isThreadRoot ? ev.threadRootId : undefined,
                 }));
                 const roomId = await room.evaluate((room) => room.roomId);
-                await bot.redactEvent(roomId, threadId, id);
+                await bot.redactEvent(roomId, threadId!, id);
             }
         })(this);
     }
@@ -263,6 +283,7 @@ export class MessageBuilder {
         const roomId = await room.evaluate((room) => room.roomId);
         const foundMessageId = await foundMessage.evaluate((ev) => ev.getId());
         await this.page.goto(`/#/room/${roomId}/${foundMessageId}`);
+        await this.helpers.assertRoomShown(roomRef.name);
     }
 
     async sendThreadedReadReceipt(room: JSHandle<Room>, targetMessage: string) {
@@ -286,6 +307,20 @@ export class MessageBuilder {
             { event },
         );
     }
+
+    /**
+     * BotActionSpec to send a custom event
+     * @param eventType - the type of the event to send
+     * @param content - the event content to send
+     */
+    customEvent(eventType: string, content: Record<string, any>): BotActionSpec {
+        return new (class extends BotActionSpec {
+            public async performAction(cli: Client, room: JSHandle<Room>): Promise<void> {
+                const roomId = await room.evaluate((room) => room.roomId);
+                await cli.sendEvent(roomId, null, eventType, content);
+            }
+        })(this);
+    }
 }
 
 /**
@@ -295,11 +330,7 @@ export class MessageBuilder {
  * MessageBuilder.replyTo} which creates a reply based on a previous message.
  */
 export abstract class MessageContentSpec {
-    messageFinder: MessageBuilder | null;
-
-    constructor(messageFinder: MessageBuilder = null) {
-        this.messageFinder = messageFinder;
-    }
+    constructor(public readonly messageFinder: MessageBuilder) {}
 
     public abstract getContent(room: JSHandle<Room>): Promise<Record<string, unknown>>;
 }
@@ -312,11 +343,7 @@ export abstract class MessageContentSpec {
  * MessageBuilder.redactionOf} which redacts the message we are referring to.
  */
 export abstract class BotActionSpec {
-    messageFinder: MessageBuilder | null;
-
-    constructor(messageFinder: MessageBuilder = null) {
-        this.messageFinder = messageFinder;
-    }
+    constructor(public readonly messageFinder: MessageBuilder) {}
 
     public abstract performAction(client: Client, room: JSHandle<Room>): Promise<void>;
 }
@@ -366,7 +393,17 @@ class Helpers {
      * Open the room with the supplied name.
      */
     async goTo(room: RoomRef) {
-        await this.app.viewRoomByName(typeof room === "string" ? room : room.name);
+        const name = typeof room === "string" ? room : room.name;
+        await this.app.viewRoomByName(name);
+        // Wait for the room to be shown, so that a navigation straight after this one does not race with it
+        await this.assertRoomShown(name);
+    }
+
+    /**
+     * Assert that the room with the supplied name is the one being viewed.
+     */
+    async assertRoomShown(name: string) {
+        await expect(this.page.locator(".mx_RoomHeader").getByRole("heading", { level: 1 })).toHaveText(name);
     }
 
     /**
@@ -409,7 +446,7 @@ class Helpers {
      * Note: matches part of the message content as well as the whole of it.
      */
     async assertMessageLoaded(messagePart: string) {
-        await expect(this.page.locator(".mx_EventTile_body").getByText(messagePart)).toBeVisible();
+        await expect(this.page.getByTestId("event-tile-slot-body").getByText(messagePart)).toBeVisible();
     }
 
     /**
@@ -417,7 +454,7 @@ class Helpers {
      * Note: matches part of the message content as well as the whole of it.
      */
     async assertMessageNotLoaded(messagePart: string) {
-        await expect(this.page.locator(".mx_EventTile_body").getByText(messagePart)).not.toBeVisible();
+        await expect(this.page.getByTestId("event-tile-slot-body").getByText(messagePart)).not.toBeVisible();
     }
 
     /**
@@ -542,7 +579,7 @@ class Helpers {
 
     async findRoomById(roomId: string): Promise<JSHandle<Room>> {
         return this.app.client.evaluateHandle((cli, roomId) => {
-            return cli.getRooms().find((r) => r.roomId === roomId);
+            return cli.getRooms().find((r) => r.roomId === roomId)!;
         }, roomId);
     }
 
@@ -557,7 +594,7 @@ class Helpers {
      */
     async assertReadThread(rootMessage: string) {
         const tile = await this.getThreadListTile(rootMessage);
-        await expect(tile.locator(".mx_NotificationBadge")).not.toBeVisible();
+        await expect(tile.getByTestId("notification-badge")).not.toBeVisible();
     }
 
     /**
@@ -566,7 +603,7 @@ class Helpers {
      */
     async assertUnreadThread(rootMessage: string) {
         const tile = await this.getThreadListTile(rootMessage);
-        await expect(tile.locator(".mx_NotificationBadge")).toBeVisible();
+        await expect(tile.getByTestId("notification-badge")).toBeVisible();
     }
 
     /**
@@ -609,23 +646,9 @@ class Helpers {
         const roomListContainer = this.page.getByTestId("room-list");
         const roomTiles = roomListContainer.getByRole("option");
         for (const [i, room] of rooms.entries()) {
-            await expect(roomTiles.nth(i)).toHaveAccessibleName(new RegExp(`${room.name}`));
+            await expect(roomTiles.nth(i)).toHaveAccessibleName(new RegExp(room.name));
         }
     }
-}
-
-/**
- * BotActionSpec to send a custom event
- * @param eventType - the type of the event to send
- * @param content - the event content to send
- */
-export function customEvent(eventType: string, content: Record<string, any>): BotActionSpec {
-    return new (class extends BotActionSpec {
-        public async performAction(cli: Client, room: JSHandle<Room>): Promise<void> {
-            const roomId = await room.evaluate((room) => room.roomId);
-            await cli.sendEvent(roomId, null, eventType, content);
-        }
-    })();
 }
 
 /**

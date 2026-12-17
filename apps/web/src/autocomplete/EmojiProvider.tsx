@@ -26,7 +26,7 @@ import { type TimelineRenderingType } from "../contexts/RoomContext";
 import * as recent from "../emojipicker/recent";
 import { filterBoolean } from "../utils/arrays";
 import { mediaFromMxc } from "../customisations/Media";
-import { SdkContextClass } from "../contexts/SDKContext";
+import { SDKContextClass } from "../contexts/SDKContextClass";
 
 const LIMIT = 20;
 
@@ -123,7 +123,7 @@ export default class EmojiProvider extends AutocompleteProvider {
         if (command && CUSTOM_EMOJI_REGEX.test(command[0])) {
             const trimmedMatch = colonsTrimmed(command[0]);
             if (trimmedMatch.length > 0) {
-                const store = SdkContextClass.instance.customEmojiStore;
+                const store = SDKContextClass.instance.customEmojiStore;
                 const allEmoji = store.getCustomEmojiForRoom(this.room.roomId);
                 const matchingEmoji = allEmoji.filter((item: { shortcode: string; url: string }) =>
                     item.shortcode.startsWith(trimmedMatch),
@@ -229,7 +229,6 @@ export default class EmojiProvider extends AutocompleteProvider {
         return (
             <div
                 className="mx_Autocomplete_Completion_container_pill"
-                role="presentation"
                 aria-label={_t("composer|autocomplete|emoji_a11y")}
             >
                 {completions}

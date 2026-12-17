@@ -9,14 +9,14 @@ import { type RoomListHeaderViewSnapshot } from "./RoomListHeaderView";
 
 export const defaultSnapshot: RoomListHeaderViewSnapshot = {
     title: "Rooms",
-    displayComposeMenu: true,
     displaySpaceMenu: true,
+    canStartChat: true,
     canCreateRoom: true,
     canCreateVideoRoom: true,
     canInviteInSpace: true,
     canAccessSpaceSettings: true,
     activeSortOption: "recent",
     isMessagePreviewEnabled: true,
-    useComposeIcon: true,
-    canCreateSection: true,
+    displaySectionReleaseAnnouncement: false,
+    areSectionsEnabled: true,
 };

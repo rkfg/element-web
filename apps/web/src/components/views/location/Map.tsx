@@ -8,7 +8,6 @@ Please see LICENSE files in the repository root for full details.
 
 import React, { type ReactNode, useContext, useEffect, useState } from "react";
 import classNames from "classnames";
-import * as maplibregl from "maplibre-gl";
 import { ClientEvent, type IClientWellKnown } from "matrix-js-sdk/src/matrix";
 import { logger } from "matrix-js-sdk/src/logger";
 
@@ -21,6 +20,7 @@ import { type Bounds } from "../../../utils/beacon/bounds";
 import Modal from "../../../Modal";
 import ErrorDialog from "../dialogs/ErrorDialog";
 import { _t } from "../../../languageHandler";
+import * as maplibregl from "../../../utils/location/maplibre";
 
 const useMapWithStyle = ({
     id,
@@ -123,7 +123,7 @@ const useMapWithStyle = ({
     };
 };
 
-const onGeolocateError = (e: GeolocationPositionError): void => {
+const onGeolocateError = (e: maplibregl.GeolocateErrorEvent): void => {
     logger.error("Could not fetch location", e);
     Modal.createDialog(ErrorDialog, {
         title: _t("location_sharing|error_fetch_location"),
@@ -163,7 +163,7 @@ const MapComponent: React.FC<MapProps> = ({
 }) => {
     const { map, bodyId } = useMapWithStyle({ centerGeoUri, onError, id, interactive, bounds, allowGeolocate });
 
-    const onMapClick = (event: React.MouseEvent<HTMLDivElement, MouseEvent>): void => {
+    const onMapClick = (event: React.MouseEvent<HTMLDivElement>): void => {
         // Eat click events when clicking the attribution button
         const target = event.target as Element;
         if (target.classList.contains("maplibregl-ctrl-attrib-button")) {
@@ -174,6 +174,8 @@ const MapComponent: React.FC<MapProps> = ({
     };
 
     return (
+        // We break the rule here as this is a mouse-only interaction
+        // oxlint-disable-next-line jsx-a11y/click-events-have-key-events
         <div className={classNames("mx_Map", className)} id={bodyId} onClick={onMapClick}>
             {!!children && !!map && children({ map })}
         </div>

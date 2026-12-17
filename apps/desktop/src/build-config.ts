@@ -5,12 +5,13 @@ SPDX-License-Identifier: AGPL-3.0-only OR GPL-3.0-only OR LicenseRef-Element-Com
 Please see LICENSE files in the repository root for full details.
 */
 
-import path, { dirname } from "node:path";
+import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { type JsonObject } from "shared-types";
 
-import { type JsonObject, loadJsonFile } from "./utils.js";
+import { loadJsonFile } from "./utils.js";
 
-const __dirname = dirname(fileURLToPath(import.meta.url));
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
 let buildConfig: BuildConfig;
 
@@ -26,7 +27,7 @@ interface BuildConfig {
 
 export function getBuildConfig(): BuildConfig {
     if (!buildConfig) {
-        const packageJson = loadJsonFile(path.join(__dirname, "..", "package.json")) as JsonObject;
+        const packageJson = loadJsonFile<JsonObject>(path.join(__dirname, "..", "package.json"));
         buildConfig = {
             appId: (packageJson["electron_appId"] as string) || "im.riot.app",
             protocol: (packageJson["electron_protocol"] as string) || "io.element.desktop",

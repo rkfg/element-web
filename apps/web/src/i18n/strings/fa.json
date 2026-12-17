@@ -9,7 +9,6 @@
             "one": "۱ اشاره خوانده نشده.",
             "other": "%(count)s پیام‌های خوانده نشده از جمله اشاره‌ها."
         },
-        "room_name": "اتاق %(name)s",
         "unread_messages": "پیام های خوانده نشده."
     },
     "a11y_jump_first_unread_room": "به اولین اتاق خوانده نشده بروید.",
@@ -23,7 +22,6 @@
         "cancel": "لغو",
         "change": "تغییر بده",
         "clear": "پاک کردن",
-        "click_to_copy": "برای گرفتن رونوشت کلیک کنید",
         "close": "بستن",
         "complete": "تکمیل",
         "confirm": "تأیید",
@@ -42,7 +40,6 @@
         "enable": "فعال کن",
         "enter_fullscreen": "نمایش تمام صفحه",
         "exit_fullscreeen": "خروج از نمایش تمام صفحه",
-        "explore_public_rooms": "کاوش در اتاق‌های عمومی",
         "explore_rooms": "جستجو در اتاق ها",
         "export": "استخراج (Export)",
         "go": "برو",
@@ -53,7 +50,6 @@
         "ignore": "نادیده‌گرفتن",
         "import": "واردکردن (Import)",
         "invite": "دعوت",
-        "invites_list": "دعوت‌ها",
         "join": "پیوستن",
         "learn_more": "بیشتر بدانید",
         "leave": "خروج",
@@ -74,7 +70,6 @@
         "remove": "حذف کن",
         "rename": "تغییر نام",
         "reply": "پاسخ",
-        "report_content": "گزارش محتوا",
         "resend": "بازفرست",
         "reset": "بازراه‌اندازی",
         "resume": "ادامه",
@@ -91,7 +86,6 @@
         "sign_out": "خروج از حساب کاربری",
         "skip": "بیخیال",
         "start": "شروع",
-        "start_chat": "شروع چت",
         "stop": "توقف",
         "submit": "ارسال",
         "subscribe": "اضافه‌شدن",
@@ -170,10 +164,7 @@
         "log_in_new_account": "به حساب کاربری جدید خود <a>وارد شوید</a>.",
         "logout_dialog": {
             "description": "آیا مطمئن هستید که می خواهید از برنامه خارج شوید؟",
-            "megolm_export": "کلیدها را به صورت دستی استخراج (Export)کن",
             "setup_key_backup_title": "دسترسی به پیام‌های رمزشده‌ی خود را از دست خواهید داد",
-            "setup_secure_backup_description_1": "پیام‌های رمزشده با رمزنگاری سرتاسر ایمن می‌شوند. فقط شما و طرف گیرنده(ها) کلیدهای خواندن این پیام ها را در اختیار دارید.",
-            "setup_secure_backup_description_2": "وقتی از سیستم خارج می‌شوید، این کلیدها از این دستگاه حذف می‌شوند، به این معنی که نمی‌توانید پیام‌های رمزگذاری‌شده را بخوانید مگر اینکه کلیدهای آن‌ها را در دستگاه‌های دیگر خود داشته باشید یا از آنها در سرور نسخه پشتیبان تهیه کنید.",
             "skip_key_backup": "پیام‌های رمزشده‌ی خود را نمی‌خواهم"
         },
         "misconfigured_body": "از مدیر %(brand)s خود بخواهید تا <a>پیکربندی شما</a> را از جهت ورودی‌های نادرست یا تکراری بررسی کند.",
@@ -337,14 +328,12 @@
         "encrypted": "رمزشده",
         "error": "خطا",
         "faq": "سوالات پرتکرار",
-        "favourites": "موردعلاقه‌ها",
         "feedback": "بازخورد",
         "filter_results": "پالایش نتایج",
         "general": "عمومی",
         "go_to_settings": "برو به تنظیمات",
         "guest": "مهمان",
         "help": "راهنما",
-        "historical": "تاریخی",
         "home": "خانه",
         "homeserver": "سرور",
         "identity_server": "کارساز هویت",
@@ -352,7 +341,6 @@
         "labs": "قابلیت‌های بتا",
         "legal": "قانونی",
         "light": "روشن",
-        "low_priority": "اولویت کم",
         "matrix": "ماتریکس",
         "microphone": "میکروفون",
         "mute": "سکوت",
@@ -390,7 +378,6 @@
         "room": "اتاق",
         "room_name": "نام اتاق",
         "rooms": "اتاق‌ها",
-        "secure_backup": "پشتیبان‌گیری امن",
         "settings": "تنظیمات",
         "setup_secure_messages": "پیام‌رسانی امن را تنظیم کنید",
         "show_more": "نمایش بیشتر",
@@ -402,7 +389,6 @@
         "success": "موفقیت",
         "suggestions": "پیشنهادات",
         "support": "پشتیبانی",
-        "system_alerts": "هشدارهای سیستم",
         "theme": "پوسته",
         "threads": "موضوعات",
         "timeline": "سیر زمان گفتگو‌ها",
@@ -413,7 +399,6 @@
         "user": "کاربر",
         "user_avatar": "تصویر پروفایل",
         "username": "نام کاربری",
-        "video": "ویدئو",
         "view_message": "مشاهده پیام",
         "warning": "هشدار"
     },
@@ -530,22 +515,6 @@
     },
     "dialog_close_label": "بستن گفتگو",
     "download_completed": "بارگیری کامل شد",
-    "emoji": {
-        "categories": "دسته بندی ها",
-        "category_activities": "فعالیت ها",
-        "category_animals_nature": "حیوانات و طبیعت",
-        "category_flags": "پرچم ها",
-        "category_food_drink": "غذا و نوشیدنی",
-        "category_frequently_used": "متداول",
-        "category_objects": "اشیاء",
-        "category_smileys_people": "لبخند و افراد",
-        "category_symbols": "نمادها",
-        "category_travel_places": "سفر و اماکن",
-        "quick_reactions": "واکنش سریع"
-    },
-    "emoji_picker": {
-        "cancel_search_label": "لغو جستجو"
-    },
     "empty_room": "اتاق خالی",
     "empty_room_was_name": "اتاق خالی (نام قبلی: %(oldName)s)",
     "encryption": {
@@ -588,16 +557,6 @@
             "warning": "اگر متد بازیابی را حذف نکرده‌اید، ممکن است حمله‌کننده‌ای سعی در دسترسی به حساب‌کاربری شما داشته باشد. گذرواژه حساب کاربری خود را تغییر داده و فورا یک روش بازیابی را از بخش تنظیمات خود تنظیم کنید."
         },
         "set_up_toast_title": "پشتیبان‌گیری امن را انجام دهید",
-        "setup_secure_backup": {
-            "explainer": "پیش از خروج از حساب کاربری، از کلید‌های خود پشتیبان بگیرید تا آن‌ها را از دست ندهید."
-        },
-        "udd": {
-            "other_ask_verify_text": "از این کاربر بخواهید نشست خود را تأیید کرده و یا آن را به صورت دستی تأیید کنید.",
-            "other_new_session_text": "%(name)s (%(userId)s) وارد یک نشست جدید شد بدون اینکه آن را تائید کند:",
-            "own_ask_verify_text": "نست دیگر خود را با استفاده از یکی از راهکارهای زیر تأیید کنید.",
-            "own_new_session_text": "شما وارد یک نشست جدید شده‌اید بدون اینکه آن را تائید کنید:",
-            "title": "قابل اعتماد نیست"
-        },
         "unable_to_setup_keys_error": "تنظیم کلیدها امکان پذیر نیست",
         "verification": {
             "accepting": "پذیرش…",
@@ -820,7 +779,6 @@
         "name_mxid_share_room": "با استفاده از نام یا نام کاربری (مانند <userId/>) از افراد دعوت کرده و یا <a>این اتاق را به اشتراک بگذارید</a>.",
         "name_mxid_share_space": "با استفاده از نام یا نام کاربری (مانند <userId/>) از افراد دعوت کرده و یا <a>این فضای کاری را به اشتراک بگذارید</a>.",
         "recents_section": "گفتگوهای اخیر",
-        "room_failed_partial": "ما برای باقی ارسال کردیم، ولی افراد زیر نمی توانند به <RoomName/> دعوت شوند",
         "room_failed_partial_title": "بعضی از دعوت ها ارسال نشد",
         "room_failed_title": "افزودن کاربران به %(roomName)s با شکست روبرو شد",
         "start_conversation_name_email_mxid_prompt": "با استفاده از نام، آدرس ایمیل و یا نام کاربری (مانند <userId/>)، یک گفتگوی جدید را شروع کنید.",
@@ -907,7 +865,6 @@
         "bridge_state_creator": "این پل ارتباطی توسط <user /> ارائه شده‌است.",
         "bridge_state_manager": "این پل ارتباطی توسط <user /> مدیریت می‌شود.",
         "bridge_state_workspace": "فضای کار:<networkLink/>",
-        "custom_themes": "پشتیبانی از افزودن پوسته‌های ظاهری دلخواه",
         "group_developer": "توسعه دهنده",
         "group_encryption": "رمزنگاری",
         "group_experimental": "تجربی",
@@ -916,7 +873,6 @@
         "group_profile": "پروفایل",
         "group_rooms": "اتاق‌ها",
         "group_spaces": "محیط‌ها",
-        "group_themes": "قالب ها",
         "group_voip": "صدا و تصویر",
         "group_widgets": "ابزارک ها",
         "join_beta": "اضافه‌شدن به نسخه‌ی بتا",
@@ -960,13 +916,8 @@
     "language_dropdown_label": "منو زبان",
     "leave_room_dialog": {
         "last_person_warning": "شما در این‌جا تنها هستید. اگر اینجا را ترک کنید، دیگر هیچ‌کس حتی خودتان امکان پیوستن مجدد را نخواهید داشت.",
-        "leave_room_question": "آیا مطمئن هستید که می خواهید از اتاق '2%(roomName)s' خارج شوید؟",
-        "leave_space_question": "آیا از ترک فضای '%(spaceName)s' اطمینان دارید؟",
         "room_rejoin_warning": "این اتاق عمومی نیست. پیوستن مجدد بدون دعوتنامه امکان‌پذیر نخواهد بود.",
         "space_rejoin_warning": "این فضا عمومی نیست. امکان پیوستن مجدد بدون دعوتنامه امکان‌پذیر نخواهد بود."
-    },
-    "left_panel": {
-        "open_dial_pad": "باز کردن صفحه شماره‌گیری"
     },
     "lightbox": {
         "rotate_left": "چرخش به چپ",
@@ -1068,7 +1019,6 @@
     "report_content": {
         "description": "گزارش این پیام شناسه‌ی منحصر به فرد رخداد آن را برای مدیر سرور ارسال می‌کند. اگر پیام‌های این اتاق رمزشده باشند، مدیر سرور شما امکان خواندن متن آن پیام یا مشاهده‌ی عکس یا فایل‌های دیگر را نخواهد داشت.",
         "missing_reason": "لطفا توضیح دهید که چرا گزارش می‌دهید.",
-        "other_label": "دیگر",
         "report_content_to_homeserver": "گزارش محتوا به مدیر سرور خود"
     },
     "restore_key_backup_dialog": {
@@ -1076,8 +1026,6 @@
         "count_of_successfully_restored_keys": "کلیدهای %(sessionCount)s با موفقیت بازیابی شدند",
         "enter_key_description": "با وارد کردن کلید امنیتی خود به تاریخچه‌ی پیام‌‌های رمز شده خود دسترسی پیدا کرده و پیام امن ارسال کنید.",
         "enter_key_title": "کلید امنیتی را وارد کنید",
-        "enter_phrase_description": "با وارد کردن عبارت امنیتی خود به سابقه پیام‌های رمز شدتان دسترسی پیدا کرده و پیام امن ارسال کنید.",
-        "enter_phrase_title": "عبارت امنیتی را وارد کنید",
         "incorrect_security_phrase_dialog": "نسخه پشتیبان با این عبارت امنیتی رمزگشایی نمی‌شود: لطفاً بررسی کنید که عبارت امنیتی درست را وارد کرده اید.",
         "incorrect_security_phrase_title": "عبارت امنیتی نادرست است",
         "key_backup_warning": "<b>هشدا</b>: پشتیبان گیری از کلید را فقط از یک رایانه مطمئن انجام دهید.",
@@ -1088,7 +1036,6 @@
         "load_error_content": "بارگیری و نمایش وضعیت نسخه‌ی پشتیبان امکان‌پذیر نیست",
         "load_keys_progress": "%(completed)s از %(total)s کلید بازیابی شدند",
         "no_backup_error": "نسخه پشتیبان یافت نشد!",
-        "phrase_forgotten_text": "اگر عبارت امنیتی خود را فراموش کرده اید، می توانید <button1>از کلید امنیتی خود استفاده کنید</button1> یا <button2>تنظیمات پشتیانی‌گیری را مجددا انجام دهید</button2>",
         "recovery_key_mismatch_description": "نسخه پشتیبان با این کلید امنیتی رمزگشایی نمی شود: لطفاً بررسی کنید که کلید امنیتی درست را وارد کرده اید.",
         "recovery_key_mismatch_title": "عدم تطابق کلید امنیتی",
         "restore_failed_error": "بازیابی نسخه پشتیبان امکان پذیر نیست"
@@ -1191,24 +1138,10 @@
         }
     },
     "room_list": {
-        "add_room_label": "افزودن اتاق",
-        "breadcrumbs_empty": "اخیراً از اتاقی بازدید نشده است",
-        "breadcrumbs_label": "اتاق‌هایی که به تازگی بازدید کرده‌اید",
         "failed_add_tag": "در افزودن تگ %(tagName)s موفقیت‌آمیز نبود",
         "failed_remove_tag": "خطا در حذف کلیدواژه‌ی %(tagName)s از گپ",
         "notification_options": "تنظیمات اعلان",
-        "show_less": "نمایش کمتر",
-        "show_n_more": {
-            "other": "نمایش %(count)s مورد بیشتر",
-            "one": "نمایش %(count)s مورد بیشتر"
-        },
-        "show_previews": "مشاهده پیش‌نمایش پیام‌ها",
-        "sort_by": "مرتب سازی بر اساس",
-        "sort_by_activity": "فعالیت",
-        "sort_by_alphabet": "حروف الفبا",
-        "sort_unread_first": "ابتدا اتاق های با پیام خوانده نشده را نمایش بده",
-        "sublist_options": "لیست گزینه‌ها",
-        "suggested_rooms_heading": "اتاق‌های پیشنهادی"
+        "show_less": "نمایش کمتر"
     },
     "room_settings": {
         "advanced": {
@@ -1386,8 +1319,6 @@
             "custom_font_description": "نام فونتی که بر روی سیستم‌تان نصب است را وارد کرده و %(brand)s سعی می‌کند از آن استفاده کند.",
             "custom_font_name": "نام فونت سیستمی",
             "custom_font_size": "از اندازه‌ی دلخواه استفاده کنید",
-            "custom_theme_error_downloading": "بارگیری اطلاعات پوسته با خطا همراه بود.",
-            "custom_theme_invalid": "ساختار پوسته صحیح نیست.",
             "font_size": "اندازه فونت",
             "image_size_default": "پیشفرض",
             "match_system_theme": "با پوسته‌ی سیستم تطبیق پیدا کن"
@@ -1558,7 +1489,6 @@
             "session_id": "شناسه‌ی نشست",
             "verify_session": "تائید نشست"
         },
-        "show_breadcrumbs": "نمایش میانبر در بالای لیست اتاق‌ها برای مشاهده‌ی اتاق‌هایی که اخیرا باز کرده‌اید",
         "show_chat_effects": "نمایش قابلیت‌های بصری (انیمیشن‌هایی مثل بارش برف یا کاغذ شادی هنگام دریافت پیام)",
         "show_displayname_changes": "تغییرات نام کاربران را نشان بده",
         "show_read_receipts": "نشانه‌ی خوانده‌شدن پیام توسط دیگران را نشان بده",
@@ -1703,10 +1633,6 @@
         "suggested_tooltip": "این اتاق به عنوان یک گزینه‌ی خوب برای عضویت پیشنهاد می شود",
         "unmark_suggested": "علامت‌گذاری به عنوان پیشنهاد‌نشده",
         "user_lacks_permission": "شما دسترسی ندارید"
-    },
-    "spaces": {
-        "error_no_permission_add_room": "شما اجازه افزودن اتاق به این فضای کاری را ندارید",
-        "error_no_permission_create_room": "شما اجازه ایجاد اتاق جدید در این فضای کاری را ندارید"
     },
     "spotlight": {
         "public_rooms": {
@@ -1940,10 +1866,6 @@
         "reply": {
             "error_loading": "بارگیری رویدادی که به آن پاسخ داده شد امکان پذیر نیست، یا وجود ندارد یا شما اجازه مشاهده آن را ندارید.",
             "in_reply_to": "<a>در پاسخ به</a><pill>"
-        },
-        "scalar_starter_link": {
-            "dialog_description": "شما در آستانه هدایت شدن به یک سایت ثالث هستید بنابراین می توانید حساب خود را برای استفاده با %(integrationsUrl)s احراز هویت کنید. آیا مایل هستید ادامه دهید؟",
-            "dialog_title": "یکپارچه سازی اضافه کنید"
         },
         "self_redaction": "پیغام پاک شد",
         "send_state_failed": "ارسال با خطا مواجه شد",
@@ -2209,8 +2131,6 @@
             "see_avatar_change_this_room": "تغییرات نمایه‌ی این اتاق را مشاهده کنید",
             "see_event_type_sent_active_room": "رخدادهای <b>%(eventType)s</b> را که در اتاق فعال شما ارسال شده، مشاهده کنید",
             "see_event_type_sent_this_room": "رخداد‌های <b>%(eventType)s</b> را که در این اتاق ارسال شده‌اند مشاهده کنید",
-            "see_images_sent_active_room": "تصاویری را که در اتاق فعال خودتان ارسال شده‌اند، مشاهده کنید",
-            "see_images_sent_this_room": "تصاویری را که در این اتاق ارسال شده‌اند، مشاهده کنید",
             "see_messages_sent_active_room": "مشاهده‌ی پیام‌هایی که در اتاق فعال شما ارسال شده‌اند",
             "see_messages_sent_this_room": "مشاهده‌ی پیام‌هایی که در این اتاق ارسال شده‌اند",
             "see_msgtype_sent_active_room": "پیام های <b>%(msgtype)s</b> ارسال شده به اتاق فعال خودتان را مشاهده کنید",
@@ -2219,24 +2139,16 @@
             "see_name_change_this_room": "تغییرات نام این اتاق را مشاهده کنید",
             "see_sent_emotes_active_room": "شکلک‌های ارسال‌شده در اتاق فعال خودتان را مشاهده کنید",
             "see_sent_emotes_this_room": "شکلک‌های ارسال‌شده در این اتاق را مشاهده کنید",
-            "see_sent_files_active_room": "فایل‌های ارسال شده در اتاق فعال خودتان را مشاهده کنید",
-            "see_sent_files_this_room": "فایل‌های ارسال شده در این اتاق را مشاهده کنید",
             "see_sticker_posted_active_room": "ببینید چه وقتی برچسب به اتاق فعال شما ارسال می شود",
             "see_sticker_posted_this_room": "زمان نصب برچسب در این اتاق را ببینید",
             "see_text_messages_sent_active_room": "پیام‌های متنی که در اتاق فعال شما ارسال شده‌اند را مشاهده کنید",
             "see_text_messages_sent_this_room": "پیام‌های متنی که در این گروه ارسال شده‌اند را مشاهده کنید",
             "see_topic_change_active_room": "تغییرات عنوان را در اتاق فعال خود مشاهده کنید",
             "see_topic_change_this_room": "تغییرات عنوان این اتاق را مشاهده کنید",
-            "see_videos_sent_active_room": "فیلم های ارسال شده در اتاق فعال خودتان را مشاهده کنید",
-            "see_videos_sent_this_room": "فیلم های ارسال شده در این اتاق را مشاهده کنید",
             "send_emotes_active_room": "همانطور که در اتاق فعال خود هستید شکلک‌های خود را ارسال کنید",
             "send_emotes_this_room": "همانطور که در این اتاق هستید شکلک‌های خود را ارسال کنید",
             "send_event_type_active_room": "رویدادهای <b>%(eventType)s</b> هنگامی که در اتاق فعال خود هستید ارسال شود",
             "send_event_type_this_room": "رویدادهای <b>%(eventType)s</b> هنگامی که داخل این اتاق هستید ارسال شود",
-            "send_files_active_room": "همانطور که در اتاق فعال خود هستید فایل ارسال کنید",
-            "send_files_this_room": "همانطور که در این اتاق هستید فایل ارسال کنید",
-            "send_images_active_room": "همانطور که در اتاق فعال خود هستید تصاویر را ارسال کنید",
-            "send_images_this_room": "همانطور که در این اتاق هستید تصاویر را ارسال کنید",
             "send_messages_active_room": "همانطور که در اتاق فعال خود هستید پیام ارسال کنید",
             "send_messages_this_room": "همانطور که در این اتاق هستید پیام ارسال کنید",
             "send_msgtype_active_room": "همانطور که در اتاق فعال خودتان هستید پیام های <b>%(msgtype)s</b> را ارسال کنید",
@@ -2247,21 +2159,13 @@
             "send_stickers_this_room_as_you": "با مشخصات کاربری خودتان در این گروه استیکر ارسال نمائید",
             "send_text_messages_active_room": "همانطور که در اتاق فعال خود هستید پیام های متنی ارسال کنید",
             "send_text_messages_this_room": "همانطور که در این اتاق هستید پیام های متنی ارسال کنید",
-            "send_videos_active_room": "همانطور که در اتاق فعال خود هستید فیلم ارسال کنید",
-            "send_videos_this_room": "همانطور که در این اتاق هستید فیلم ارسال کنید",
             "specific_room": "در بالا،همچنین در این <Room /> هم",
             "switch_room": "اتاق‌هایی را که مشاهده می‌کنید تغییر دهید",
             "switch_room_message_user": "اتاق، پیام و کاربرانی را که مشاهده می‌کنید، تغییر دهید"
         },
         "context_menu": {
             "delete": "حذف ویجت",
-            "delete_warning": "حذف یک ویجت، باعث حذف‌شدن آن برای همه‌ی کاربران این اتاق می‌شود. آیا از حذف این ویجت اطمینان دارید؟",
-            "move_left": "به سمت چپ ببر",
-            "move_right": "به سمت راست ببر",
-            "remove": "حذف برای همه",
-            "revoke": "دسترسی‌ها را لغو کنید",
-            "screenshot": "عکس بگیرید",
-            "start_audio_stream": "آغاز جریان صدا"
+            "delete_warning": "حذف یک ویجت، باعث حذف‌شدن آن برای همه‌ی کاربران این اتاق می‌شود. آیا از حذف این ویجت اطمینان دارید؟"
         },
         "cookie_warning": "این ابزارک ممکن است از کوکی استفاده کند.",
         "error_hangup_description": "شما از تماس قطع شدید.(خطا: %(message)s)",

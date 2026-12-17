@@ -11,11 +11,12 @@ Please see LICENSE files in the repository root for full details.
 
 import { EventType, type MatrixClient } from "matrix-js-sdk/src/matrix";
 
-import { SdkContextClass } from "../contexts/SDKContext";
+import { SDKContextClass } from "../contexts/SDKContextClass";
 import { isLocalRoom } from "../utils/localRoom/isLocalRoom";
 import Modal from "../Modal";
 import UploadConfirmDialog from "../components/views/dialogs/UploadConfirmDialog";
 import { type RunResult } from "./interface";
+import { stripFileMetadata } from "../utils/media/stripFileMetadata";
 
 export function reject(error?: any): RunResult {
     return { error };
@@ -55,9 +56,11 @@ export const singleMxcUpload = async (cli: MatrixClient): Promise<string | null>
             if (!file) return;
 
             const { finished } = Modal.createDialog(UploadConfirmDialog, { file });
-            finished.then(async ([shouldContinue]) => {
+            void finished.then(async ([shouldContinue, , stripMetadata]) => {
                 if (shouldContinue) {
-                    const { content_uri: uri } = await cli.uploadContent(file);
+                    const { content_uri: uri } = await cli.uploadContent(
+                        stripMetadata ? await stripFileMetadata(file) : file,
+                    );
                     resolve(uri);
                 } else {
                     resolve(null);
@@ -70,9 +73,29 @@ export const singleMxcUpload = async (cli: MatrixClient): Promise<string | null>
 };
 
 export const isCurrentLocalRoom = (cli: MatrixClient | null): boolean => {
-    const roomId = SdkContextClass.instance.roomViewStore.getRoomId();
+    const roomId = SDKContextClass.instance.roomViewStore.getRoomId();
     if (!roomId) return false;
     const room = cli?.getRoom(roomId);
     if (!room) return false;
     return isLocalRoom(room);
 };
+
+/**
+ * Split the supplied string into one or two strings separated by the first
+ * region of white space we can find.
+ */
+export function splitAtFirstSpace(args: string): [string, string?] {
+    const trimmedArgs = args.trim();
+    const i = trimmedArgs.search(/\s+/);
+    if (i === -1) {
+        return [trimmedArgs];
+    } else {
+        const first = trimmedArgs.slice(0, i);
+        const second = trimmedArgs.slice(i + 1).trimStart();
+        if (second === "") {
+            return [first];
+        } else {
+            return [first, second];
+        }
+    }
+}

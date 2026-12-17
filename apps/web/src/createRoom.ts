@@ -21,19 +21,16 @@ import {
     Preset,
     RestrictedAllowType,
     Visibility,
-    Direction,
-    RoomStateEvent,
-    type RoomState,
 } from "matrix-js-sdk/src/matrix";
 import { logger } from "matrix-js-sdk/src/logger";
 import { type RoomEncryptionEventContent } from "matrix-js-sdk/src/types";
+import { type CreatedRoom as CreatedRoomEvent } from "@matrix-org/analytics-events/types/typescript/CreatedRoom";
 
 import Modal, { type IHandle } from "./Modal";
 import { _t, UserFriendlyError } from "./languageHandler";
 import dis from "./dispatcher/dispatcher";
 import * as Rooms from "./Rooms";
 import { getAddressType } from "./UserAddress";
-import SpaceStore from "./stores/spaces/SpaceStore";
 import { makeSpaceParentEvent } from "./utils/space";
 import { JitsiCall, ElementCall } from "./models/Call";
 import { Action } from "./dispatcher/actions";
@@ -45,14 +42,36 @@ import { privateShouldBeEncrypted } from "./utils/rooms";
 import { shouldForceDisableEncryption } from "./utils/crypto/shouldForceDisableEncryption";
 import { waitForMember } from "./utils/membership";
 import { doesRoomVersionSupport, PreferredRoomVersions } from "./utils/PreferredRoomVersions";
-import SettingsStore from "./settings/SettingsStore";
 import { MEGOLM_ENCRYPTION_ALGORITHM } from "./utils/crypto";
 import { ElementCallMemberEventType } from "./call-types";
-import { htmlSerializeFromMdIfNeeded } from "./editor/serialize";
+import { SDKContextClass } from "./contexts/SDKContextClass.ts";
+import SdkConfig from "./SdkConfig";
+import { stripFileMetadataIfEnabled } from "./utils/media/stripFileMetadataIfEnabled";
+import { PosthogAnalytics } from "./PosthogAnalytics";
+
+// Map from js-sdk join rule to analytics join rule.
+const ANALYTICS_JOIN_RULE: Record<JoinRule, CreatedRoomEvent["joinRule"]> = {
+    [JoinRule.Public]: "Public",
+    [JoinRule.Invite]: "Invite",
+    [JoinRule.Private]: "Invite",
+    [JoinRule.Knock]: "Knock",
+    [JoinRule.Restricted]: "Restricted",
+    [JoinRule.KnockRestricted]: "KnockRestricted",
+};
+
+/**
+ * Work out the join rule the new room actually gets, for analytics.
+ */
+function getEffectiveJoinRuleForAnalytics(opts: IOpts, preset?: Preset): CreatedRoomEvent["joinRule"] {
+    // A restricted join rule is only applied when the room is created in a space.
+    if (opts.joinRule && (opts.joinRule !== JoinRule.Restricted || opts.parentSpace)) {
+        return ANALYTICS_JOIN_RULE[opts.joinRule];
+    }
+    // Otherwise the server applies the join rule of the preset
+    return preset === Preset.PublicChat ? "Public" : "Invite";
+}
 
 // we define a number of interfaces which take their names from the js-sdk
-/* eslint-disable camelcase */
-
 export interface IOpts {
     dmUserId?: string;
     /**
@@ -71,10 +90,6 @@ export interface IOpts {
     spinner?: boolean;
     guestAccess?: boolean;
     encryption?: boolean;
-    /**
-     * Encrypt state events as per MSC4362
-     */
-    stateEncryption?: boolean;
     inlineErrors?: boolean;
     andView?: boolean;
     avatar?: File | string; // will upload if given file, else mxcUrl is needed
@@ -86,15 +101,26 @@ export interface IOpts {
     joinRule?: JoinRule;
 }
 
-const DEFAULT_EVENT_POWER_LEVELS = {
-    [EventType.RoomName]: 50,
+/**
+ * The power levels set by synapse as of 30.06.2026.
+ * If power_level_content_override is used, these values should be used
+ * as a starting point to ensure the expected room power levels.
+ *
+ * NOTE: power_level_content_override does do a merge but NOT a deep merge.
+ * e.g. "ban": 50, will still be set by the server when `power_level_content_override = {events: {"custom": 0}}`
+ * BUT `events` will lose all the other default props listed below.
+ * So we have to do: `power_level_content_override = {events: {...POWER_LEVEL_EVENTS_DEFAULT, "custom": 0}}`
+ * This is very unfortunate if defaults change in synapse we have to keep the sdk in sync... (todo)
+ */
+export const DEFAULT_EVENTS_POWER_LEVEL = {
     [EventType.RoomAvatar]: 50,
-    [EventType.RoomPowerLevels]: 100,
-    [EventType.RoomHistoryVisibility]: 100,
     [EventType.RoomCanonicalAlias]: 50,
-    [EventType.RoomTombstone]: 100,
-    [EventType.RoomServerAcl]: 100,
     [EventType.RoomEncryption]: 100,
+    [EventType.RoomHistoryVisibility]: 100,
+    [EventType.RoomName]: 50,
+    [EventType.RoomPowerLevels]: 100,
+    [EventType.RoomServerAcl]: 100,
+    [EventType.RoomTombstone]: 100,
 };
 
 /**
@@ -122,7 +148,6 @@ export default async function createRoom(client: MatrixClient, opts: IOpts): Pro
     if (opts.spinner === undefined) opts.spinner = true;
     if (opts.guestAccess === undefined) opts.guestAccess = true;
     if (opts.encryption === undefined) opts.encryption = false;
-    if (opts.stateEncryption === undefined) opts.stateEncryption = false;
 
     if (client.isGuest()) {
         dis.dispatch({ action: "require_registration" });
@@ -173,7 +198,7 @@ export default async function createRoom(client: MatrixClient, opts: IOpts): Pro
         if (opts.roomType === RoomType.ElementVideo || opts.roomType === RoomType.UnstableCall) {
             createOpts.power_level_content_override = {
                 events: {
-                    ...DEFAULT_EVENT_POWER_LEVELS,
+                    ...DEFAULT_EVENTS_POWER_LEVEL,
                     // Allow all users to send call membership updates
                     [opts.roomType === RoomType.ElementVideo
                         ? JitsiCall.MEMBER_EVENT_TYPE
@@ -186,10 +211,10 @@ export default async function createRoom(client: MatrixClient, opts: IOpts): Pro
                 },
             };
         }
-    } else if (SettingsStore.getValue("feature_group_calls")) {
+    } else if (!SdkConfig.get("element_call").disable) {
         createOpts.power_level_content_override = {
             events: {
-                ...DEFAULT_EVENT_POWER_LEVELS,
+                ...DEFAULT_EVENTS_POWER_LEVEL,
                 // It should always (including non video rooms) be possible to join a group call.
                 [ElementCallMemberEventType.name]: 0,
             },
@@ -220,9 +245,6 @@ export default async function createRoom(client: MatrixClient, opts: IOpts): Pro
         const content: RoomEncryptionEventContent = {
             algorithm: MEGOLM_ENCRYPTION_ALGORITHM,
         };
-        if (opts.stateEncryption) {
-            content["io.element.msc4362.encrypt_state_events"] = true;
-        }
         createOpts.initial_state.push({
             type: "m.room.encryption",
             state_key: "",
@@ -239,18 +261,28 @@ export default async function createRoom(client: MatrixClient, opts: IOpts): Pro
         createOpts.room_version = PreferredRoomVersions.KnockRooms;
     }
 
+    if (
+        opts.joinRule === JoinRule.KnockRestricted &&
+        !doesRoomVersionSupport(defaultRoomVersion, PreferredRoomVersions.KnockRestrictedRooms)
+    ) {
+        createOpts.room_version = PreferredRoomVersions.KnockRestrictedRooms;
+    }
+
     if (opts.parentSpace) {
         createOpts.initial_state.push(makeSpaceParentEvent(opts.parentSpace, true));
 
-        if (opts.joinRule === JoinRule.Restricted) {
-            if (!doesRoomVersionSupport(defaultRoomVersion, PreferredRoomVersions.KnockRooms)) {
+        if (opts.joinRule === JoinRule.Restricted || opts.joinRule === JoinRule.KnockRestricted) {
+            if (
+                opts.joinRule === JoinRule.Restricted &&
+                !doesRoomVersionSupport(defaultRoomVersion, PreferredRoomVersions.KnockRooms)
+            ) {
                 createOpts.room_version = PreferredRoomVersions.RestrictedRooms;
             }
 
             createOpts.initial_state.push({
                 type: EventType.RoomJoinRules,
                 content: {
-                    join_rule: JoinRule.Restricted,
+                    join_rule: opts.joinRule,
                     allow: [
                         {
                             type: RestrictedAllowType.RoomMembership,
@@ -262,36 +294,33 @@ export default async function createRoom(client: MatrixClient, opts: IOpts): Pro
         }
     }
 
-    // we handle the restricted join rule in the parentSpace handling block above
-    if (opts.joinRule && opts.joinRule !== JoinRule.Restricted) {
+    // we handle the restricted and knock_restricted join rules in the parentSpace handling block above
+    if (opts.joinRule && opts.joinRule !== JoinRule.Restricted && opts.joinRule !== JoinRule.KnockRestricted) {
         createOpts.initial_state.push({
             type: EventType.RoomJoinRules,
             content: { join_rule: opts.joinRule },
         });
     }
 
-    // If we are not encrypting state, copy name, topic, avatar over to
-    // createOpts so we pass them in when we call Client.createRoom().
-    if (!opts.stateEncryption) {
-        if (opts.name) {
-            createOpts.name = opts.name;
+    if (opts.name) {
+        createOpts.name = opts.name;
+    }
+
+    if (opts.topic) {
+        createOpts.topic = opts.topic;
+    }
+
+    if (opts.avatar) {
+        let url = opts.avatar;
+        if (opts.avatar instanceof File) {
+            const avatar = await stripFileMetadataIfEnabled(opts.avatar);
+            ({ content_uri: url } = await client.uploadContent(avatar));
         }
 
-        if (opts.topic) {
-            createOpts.topic = opts.topic;
-        }
-
-        if (opts.avatar) {
-            let url = opts.avatar;
-            if (opts.avatar instanceof File) {
-                ({ content_uri: url } = await client.uploadContent(opts.avatar));
-            }
-
-            createOpts.initial_state.push({
-                type: EventType.RoomAvatar,
-                content: { url },
-            });
-        }
+        createOpts.initial_state.push({
+            type: EventType.RoomAvatar,
+            content: { url },
+        });
     }
 
     // Set history visibility to "invited" for DMs and non-public rooms unless explicitly overridden
@@ -361,19 +390,12 @@ export default async function createRoom(client: MatrixClient, opts: IOpts): Pro
 
             if (opts.dmUserId) await Rooms.setDMRoom(client, roomId, opts.dmUserId);
         })
-        .then(async () => {
-            // We need to set up initial state manually if state encryption is enabled, since it needs
-            // to be encrypted.
-            if (opts.encryption && opts.stateEncryption) {
-                await enableStateEventEncryption(client, await room, opts);
-            }
-        })
         .finally(function () {
             if (modal) modal.close();
         })
         .then(() => {
             if (opts.parentSpace) {
-                return SpaceStore.instance.addRoomToSpace(
+                return SDKContextClass.instance.spaceStore.addRoomToSpace(
                     opts.parentSpace,
                     roomId,
                     [client.getDomain()!],
@@ -392,6 +414,14 @@ export default async function createRoom(client: MatrixClient, opts: IOpts): Pro
         })
         .then(
             function () {
+                if (opts.roomType !== RoomType.Space) {
+                    PosthogAnalytics.instance.trackEvent<CreatedRoomEvent>({
+                        eventName: "CreatedRoom",
+                        isDM: Boolean(opts.dmUserId),
+                        joinRule: getEffectiveJoinRuleForAnalytics(opts, createOpts.preset),
+                    });
+                }
+
                 // NB we haven't necessarily blocked on the room promise, so we race
                 // here with the client knowing that the room exists, causing things
                 // like https://github.com/vector-im/vector-web/issues/1813
@@ -437,73 +467,6 @@ export default async function createRoom(client: MatrixClient, opts: IOpts): Pro
                 return null;
             },
         );
-}
-
-async function enableStateEventEncryption(client: MatrixClient, room: Room, opts: IOpts): Promise<void> {
-    // Don't send our state events until encryption is enabled. If this times
-    // out after 30 seconds, we throw since we don't want to send the events
-    // unencrypted.
-    await waitForRoomEncryption(room, 30000);
-
-    // Set room name
-    if (opts.name) {
-        await client.setRoomName(room.roomId, opts.name);
-    }
-
-    // Set room topic
-    if (opts.topic) {
-        const htmlTopic = htmlSerializeFromMdIfNeeded(opts.topic, { forceHTML: false });
-        await client.setRoomTopic(room.roomId, opts.topic, htmlTopic);
-    }
-
-    // Set room avatar
-    if (opts.avatar) {
-        let url: string;
-        if (opts.avatar instanceof File) {
-            ({ content_uri: url } = await client.uploadContent(opts.avatar));
-        } else {
-            url = opts.avatar;
-        }
-        await client.sendStateEvent(room.roomId, EventType.RoomAvatar, { url }, "");
-    }
-}
-
-/**
- * Wait until the supplied room has an `m.room.encryption` event, or time out
- * after 30 seconds.
- */
-export async function waitForRoomEncryption(room: Room, waitTimeMs: number): Promise<void> {
-    if (room.hasEncryptionStateEvent()) {
-        return;
-    }
-
-    // Start a 30s timeout and return "timed_out" if we hit it
-    const { promise: timeoutPromise, resolve: timeoutResolve } = Promise.withResolvers();
-    const timeout = setTimeout(timeoutResolve, waitTimeMs, "timed_out");
-
-    // Listen for a RoomEncryption state update and return
-    // "received_encryption_state" if we get it
-    const roomState = room.getLiveTimeline().getState(Direction.Forward)!;
-    const { promise: stateUpdatePromise, resolve: stateUpdateResolve } = Promise.withResolvers();
-    const onRoomStateUpdate = (state: RoomState): void => {
-        if (state.getStateEvents(EventType.RoomEncryption, "")) {
-            stateUpdateResolve("received_encryption_state");
-        }
-    };
-    roomState.on(RoomStateEvent.Update, onRoomStateUpdate);
-
-    // Wait for one of the above to happen
-    const resolution = await Promise.race([timeoutPromise, stateUpdatePromise]);
-
-    // Clear the listener and the timeout
-    roomState.off(RoomStateEvent.Update, onRoomStateUpdate);
-    clearTimeout(timeout);
-
-    // Fail if we hit the timeout
-    if (resolution === "timed_out") {
-        logger.warn("Timed out while waiting for room to enable encryption");
-        throw new Error("Timed out while waiting for room to enable encryption");
-    }
 }
 
 /*

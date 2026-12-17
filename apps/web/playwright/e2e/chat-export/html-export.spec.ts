@@ -99,15 +99,18 @@ test.describe("HTML Export", () => {
 
             // Send a bunch of messages to populate the room
             for (let i = 1; i < 10; i++) {
-                const respone = await app.client.sendMessage(room.roomId, { body: `Testing ${i}`, msgtype: "m.text" });
+                const response = await app.client.sendMessage(room!.roomId, {
+                    body: `Testing ${i}`,
+                    msgtype: "m.text",
+                });
                 if (i == 1) {
-                    await app.client.reactToMessage(room.roomId, null, respone.event_id, "🙃");
+                    await app.client.reactToMessage(room!.roomId, null, response.event_id, "🙃");
                 }
             }
 
             // Wait for all the messages to be displayed
             await expect(
-                page.locator(".mx_EventTile_last .mx_MTextBody .mx_EventTile_body").getByText("Testing 9"),
+                page.locator(".mx_EventTile").last().getByTestId("event-tile-slot-body").getByText("Testing 9"),
             ).toBeVisible();
 
             await app.toggleRoomInfoPanel();
@@ -133,4 +136,11 @@ test.describe("HTML Export", () => {
             });
         },
     );
+
+    test("should render the export dialog", { tag: "@screenshot" }, async ({ page, app, room }) => {
+        await app.toggleRoomInfoPanel();
+        await page.getByRole("menuitem", { name: "Export Chat" }).click();
+
+        await expect(page.getByRole("dialog", { name: "Export Chat" })).toMatchScreenshot("export-dialog.png");
+    });
 });

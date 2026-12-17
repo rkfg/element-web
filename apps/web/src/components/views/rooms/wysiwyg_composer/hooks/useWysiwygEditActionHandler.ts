@@ -46,14 +46,16 @@ export function useWysiwygEditActionHandler(
                     if (payload.composerType !== ComposerType.Edit) break;
 
                     if (payload.text) {
-                        setSelection(composerContext.selection).then(() => composerFunctions.insertText(payload.text));
+                        void setSelection(composerContext.selection).then(() =>
+                            composerFunctions.insertText(payload.text),
+                        );
                     }
                     break;
                 case Action.CustomEmojiInsert:
                     if (payload.timelineRenderingType !== roomContext.timelineRenderingType) break;
                     if (payload.composerType !== ComposerType.Edit) break;
 
-                    setSelection(composerContext.selection).then(() => composerFunctions.insertCustomEmoji(payload.shortcode, payload.url));
+                    setSelection(composerContext.selection).then(() => composerFunctions.insertCustomEmoji?.(payload.shortcode, payload.url));
                     break;
             }
         },

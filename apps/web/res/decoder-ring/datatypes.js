@@ -1,4 +1,14 @@
 /*
+Copyright 2026 Element Creations Ltd.
+
+SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Element-Commercial
+Please see LICENSE in the repository root for full details.
+*/
+
+// decoder.js uses these classes via the globals shared by classic scripts, which oxlint cannot see
+/* oxlint-disable no-unused-vars */
+
+/*
  * Quick-n-dirty algebraic datatypes.
  *
  * These let us handle the possibility of failure without having to constantly write code to check for it.
@@ -78,18 +88,15 @@ class Success extends FetchStatus {
         return f(this.value, this.opt);
     }
     fold({ success }) {
-        return success instanceof Function ? success(this.value, this.opt) : undefined;
+        return typeof success === "function" ? success(this.value, this.opt) : undefined;
     }
 }
 class Pending extends FetchStatus {
     static of(opt) {
         return new Pending(opt);
     }
-    constructor(opt) {
-        super(opt);
-    }
     fold({ pending }) {
-        return pending instanceof Function ? pending(this.opt) : undefined;
+        return typeof pending === "function" ? pending(this.opt) : undefined;
     }
 }
 class FetchError extends FetchStatus {
@@ -101,6 +108,6 @@ class FetchError extends FetchStatus {
         this.reason = reason;
     }
     fold({ error }) {
-        return error instanceof Function ? error(this.reason, this.opt) : undefined;
+        return typeof error === "function" ? error(this.reason, this.opt) : undefined;
     }
 }

@@ -20,7 +20,7 @@ import * as rageshake from "./rageshake";
 import SettingsStore from "../settings/SettingsStore";
 import SdkConfig from "../SdkConfig";
 import { getServerVersionFromFederationApi } from "../components/views/dialogs/devtools/ServerInfo";
-import type * as Tar from "tar-js";
+import type Tar from "tar-js";
 import { BugReportEndpointURLLocal } from "../IConfigOptions";
 import { getBrowserSupport } from "../SupportedBrowser";
 
@@ -148,9 +148,17 @@ async function collectClientInfo(client: MatrixClient, body: FormData): Promise<
 }
 
 /**
+ * How long to spend finding out the homeserver's version, so that a slow or unreachable homeserver doesn't stop
+ * the report from being sent.
+ */
+const SERVER_VERSION_TIMEOUT_MS = 5000;
+
+/**
  * Collects information about the home server.
  */
 async function collectSynapseSpecific(client: MatrixClient, body: FormData): Promise<void> {
+    // One time limit for all the requests below, as each is tried only if the one before it fails.
+    const signal = AbortSignal.timeout(SERVER_VERSION_TIMEOUT_MS);
     try {
         // XXX: This is synapse-specific but better than nothing until MSC support for a server version endpoint
         const data = await client.http.request<Record<string, any>>(
@@ -160,6 +168,7 @@ async function collectSynapseSpecific(client: MatrixClient, body: FormData): Pro
             undefined,
             {
                 prefix: "/_synapse/admin/v1",
+                abortSignal: signal,
             },
         );
         Object.keys(data).forEach((key) => {
@@ -169,7 +178,7 @@ async function collectSynapseSpecific(client: MatrixClient, body: FormData): Pro
         try {
             // XXX: This relies on the federation listener being delegated via well-known
             // or at the same place as the client server endpoint
-            const data = await getServerVersionFromFederationApi(client);
+            const data = await getServerVersionFromFederationApi(client, signal);
             body.append("matrix_hs_name", data.server.name);
             body.append("matrix_hs_version", data.server.version);
         } catch {
@@ -178,6 +187,7 @@ async function collectSynapseSpecific(client: MatrixClient, body: FormData): Pro
                 const res = await fetch(client.http.getUrl("/login"), {
                     method: "GET",
                     mode: "cors",
+                    signal,
                 });
                 if (res.headers.has("server")) {
                     body.append("matrix_hs_server", res.headers.get("server")!);
@@ -315,13 +325,14 @@ async function collectLogs(
 
     progressCallback?.(_t("bug_reporting|collecting_logs"));
     const logs = await rageshake.getLogsForReport();
+    logs.push(...((await PlatformPeg.get()?.getExtraLogsForReport()) ?? []));
     for (const entry of logs) {
         // encode as UTF-8
         let buf = new TextEncoder().encode(entry.lines);
 
         // compress
-        if (gzipLogs) {
-            buf = pako!.gzip(buf);
+        if (pako) {
+            buf = pako.gzip(buf).slice();
         }
 
         body.append("compressed-log", new Blob([buf]), entry.id);
@@ -340,7 +351,7 @@ async function collectLogs(
  *
  * @param {function(string)} opts.progressCallback Callback to call with progress updates
  *
- * @return {Promise<string>} URL returned by the rageshake server
+ * @returns {Promise<string>} URL returned by the rageshake server
  *
  * @throws A RageshakeError when the rageshake server responds with an error. This will be `RS_UNKNOWN` if the
  *         the server does not respond with an expected body format.
@@ -361,7 +372,7 @@ export default async function sendBugReport(bugReportEndpoint?: string, opts: IO
  * Loads a bug report into a tarball.
  *
  * @param opts optional dictionary of options
- * @return Resolves with a Tarball object.
+ * @returns Resolves with a Tarball object.
  */
 export async function loadBugReport(opts: IOpts = {}): Promise<Tar> {
     const Tar = (await import("tar-js")).default;
@@ -395,7 +406,7 @@ export async function loadBugReport(opts: IOpts = {}): Promise<Tar> {
  * but instead causes the browser to download the files locally.
  *
  * @param opts optional dictionary of options
- * @return Resolved when the bug report is downloaded (or started).
+ * @returns Resolved when the bug report is downloaded (or started).
  */
 export async function downloadBugReport(opts: IOpts = {}): Promise<void> {
     const tape = await loadBugReport(opts);

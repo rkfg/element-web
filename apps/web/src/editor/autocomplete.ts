@@ -7,7 +7,7 @@ Please see LICENSE files in the repository root for full details.
 */
 
 import type React from "react";
-import { type Part, type CommandPartCreator, type PartCreator, type CustomEmojiPart } from "./parts";
+import { type Part, type CommandPartCreator, type PartCreator } from "./parts";
 import type DocumentPosition from "./position";
 import { type ICompletion, type ISelectionRange } from "../autocomplete/Autocompleter";
 import type Autocomplete from "../components/views/rooms/Autocomplete";

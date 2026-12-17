@@ -13,6 +13,8 @@ import { type Interaction as InteractionEvent } from "@matrix-org/analytics-even
 import { type PinUnpinAction } from "@matrix-org/analytics-events/types/typescript/PinUnpinAction";
 import { type RoomListSortingAlgorithmChanged } from "@matrix-org/analytics-events/types/typescript/RoomListSortingAlgorithmChanged";
 import { type UrlPreviewRendered } from "@matrix-org/analytics-events/types/typescript/UrlPreviewRendered";
+import { type SectionCreation } from "@matrix-org/analytics-events/types/typescript/SectionCreation";
+import { type ExpandCollapseSection } from "@matrix-org/analytics-events/types/typescript/ExpandCollapseSection";
 
 import PageType from "./PageTypes";
 import Views from "./Views";
@@ -23,7 +25,9 @@ import { LruCache } from "./utils/LruCache";
 export type ScreenName = ScreenEvent["$current_url"];
 export type InteractionName = InteractionEvent["name"];
 
-const notLoggedInMap: Record<Exclude<Views, Views.LOGGED_IN>, ScreenName> = {
+// `Views.LEGACY_CRYPTO_UNSUPPORTED` is omitted: the analytics schema has no screen name for it,
+// and analytics are not initialised for a session we refuse to start anyway.
+const notLoggedInMap: Record<Exclude<Views, Views.LOGGED_IN | Views.LEGACY_CRYPTO_UNSUPPORTED>, ScreenName> = {
     [Views.LOADING]: "Loading",
     [Views.CONFIRM_LOCK_THEFT]: "ConfirmStartup",
     [Views.WELCOME]: "Welcome",
@@ -73,6 +77,8 @@ export default class PosthogTrackers {
     }
 
     private trackPage(durationMs?: number): void {
+        if (this.view === Views.LEGACY_CRYPTO_UNSUPPORTED) return;
+
         const screenName =
             this.view === Views.LOGGED_IN ? loggedInPageTypeMap[this.pageType!] : notLoggedInMap[this.view];
         PosthogAnalytics.instance.trackEvent<ScreenEvent>({
@@ -163,6 +169,33 @@ export default class PosthogTrackers {
             encryptedRoom: isEncrypted,
         });
         this.previewedEventIds.set(eventId, true);
+    }
+
+    /**
+     * Track when the user creates a section in the room list.
+     * @param from The source from which the section creation was triggered.
+     */
+    public static trackSectionCreation(from: SectionCreation["from"]): void {
+        PosthogAnalytics.instance.trackEvent<SectionCreation>({
+            eventName: "SectionCreation",
+            from,
+        });
+    }
+
+    /**
+     * Track when the user collapses or expands a section in the room list.
+     * @param kind Is expand or collapse.
+     * @param from From where the action is triggered.
+     */
+    public static trackCollapseOrExpandSection(
+        kind: ExpandCollapseSection["kind"],
+        from: ExpandCollapseSection["from"],
+    ): void {
+        PosthogAnalytics.instance.trackEvent<ExpandCollapseSection>({
+            eventName: "ExpandCollapseSection",
+            kind,
+            from,
+        });
     }
 }
 

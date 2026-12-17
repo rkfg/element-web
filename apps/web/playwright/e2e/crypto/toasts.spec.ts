@@ -8,8 +8,16 @@
 import { type GeneratedSecretStorageKey } from "matrix-js-sdk/src/crypto-api";
 import { assertNoToasts, getToast, rejectToast } from "@element-hq/element-web-playwright-common";
 
-import { test, expect } from "../../element-web-test";
-import { createBot, deleteCachedSecrets, disableKeyBackup, logIntoElement, logIntoElementAndVerify } from "./utils";
+import { expect, test } from "../../element-web-test";
+import {
+    checkDeviceIsConnectedKeyBackup,
+    createBot,
+    createRoom,
+    deleteCachedSecrets,
+    disableKeyBackup,
+    logIntoElement,
+    verifyAfterLogin,
+} from "./utils";
 import { type Bot } from "../../pages/bot";
 
 // Mask the background of the screenshot to avoid failing the test just because some
@@ -29,7 +37,8 @@ test.describe("Key storage out of sync toast", () => {
         const res = await createBot(page, homeserver, credentials);
         recoveryKey = res.recoveryKey;
 
-        await logIntoElementAndVerify(page, credentials, recoveryKey.encodedPrivateKey);
+        await logIntoElement(page, credentials);
+        await verifyAfterLogin(page, recoveryKey.encodedPrivateKey!);
 
         await deleteCachedSecrets(page);
     });
@@ -42,7 +51,7 @@ test.describe("Key storage out of sync toast", () => {
 
         await page.getByRole("button", { name: "Enter recovery key" }).click();
 
-        await page.getByRole("textbox", { name: "Recovery Key" }).fill(recoveryKey.encodedPrivateKey);
+        await page.getByRole("textbox", { name: "Recovery Key" }).fill(recoveryKey.encodedPrivateKey!);
         await page.getByRole("button", { name: "Continue" }).click();
 
         await expect(page.getByRole("button", { name: "Enter recovery key" })).not.toBeVisible();
@@ -62,7 +71,7 @@ test.describe("Key storage out of sync toast", () => {
 });
 
 test.describe("'Turn on key storage' toast", () => {
-    let botClient: Bot | undefined;
+    let botClient: Bot;
 
     test.beforeEach(async ({ page, homeserver, credentials }) => {
         // Set up all crypto stuff. Key storage defaults to on.
@@ -71,12 +80,14 @@ test.describe("'Turn on key storage' toast", () => {
         const recoveryKey = res.recoveryKey;
         botClient = res.botClient;
 
-        await logIntoElementAndVerify(page, credentials, recoveryKey.encodedPrivateKey);
+        await logIntoElement(page, credentials);
+        await verifyAfterLogin(page, recoveryKey.encodedPrivateKey!);
 
         // We won't be prompted for crypto setup unless we have an e2e room, so make one
         await page
             .getByRole("navigation", { name: "Room list" })
-            .getByRole("button", { name: "New conversation" })
+            .getByLabel("Room options")
+            .getByRole("button", { name: "New" })
             .click();
         await page.getByRole("menuitem", { name: "New room" }).click();
         await page.getByRole("textbox", { name: "Name" }).fill("Test room");
@@ -120,7 +131,8 @@ test.describe("'Turn on key storage' toast", () => {
     test("should show toast if key storage is off but account data is missing", async ({ app, page }) => {
         // Given the backup is disabled but we didn't set account data saying that is expected
         await disableKeyBackup(app);
-        await botClient.setAccountData("m.org.matrix.custom.backup_disabled", { disabled: false });
+        await botClient.setAccountData("m.org.matrix.custom.backup_disabled", {} as any as { disabled: boolean });
+        await botClient.setAccountData("m.key_backup", {} as any as { enabled: boolean });
 
         // Wait for the account data setting to stick
         await new Promise((resolve) => setTimeout(resolve, 2000));
@@ -175,7 +187,70 @@ test.describe("'Turn on key storage' toast", () => {
     });
 });
 
+test.describe("'Set up recovery' toast", () => {
+    test.beforeEach(async ({ page, credentials }) => {
+        await logIntoElement(page, credentials);
+
+        // We won't be prompted to set up recovery unless we have an e2e room, so make one
+        await createRoom(page, "Test room", true);
+    });
+
+    test("should set up recovery from the toast", async ({ page, app }) => {
+        // Given the toast is shown
+        const toast = await getToast(page, "Back up your chats");
+
+        // When we click "Create recovery key"
+        await toast.getByRole("button", { name: "Create recovery key" }).click();
+
+        // Then the recovery setup dialog is shown
+        const dialog = page.getByRole("dialog", { name: "Get recovery key" });
+        await expect(dialog.getByText("Save your recovery key somewhere safe")).toBeVisible();
+
+        // And when we complete the recovery setup flow
+        const recoveryKey = await dialog.getByTestId("recoveryKey").innerText();
+        await dialog.getByRole("button", { name: "Continue" }).click();
+        await dialog.getByRole("textbox").fill(recoveryKey);
+        await dialog.getByRole("button", { name: "Finish set up" }).click();
+
+        // Then the confirmation screen is shown, and dismissing it closes the dialog
+        await expect(dialog.getByText("Your backup is now fully set up")).toBeVisible();
+        await dialog.getByRole("button", { name: "Done" }).click();
+        await expect(dialog).not.toBeVisible();
+
+        // And the toast is gone and the device is connected to key backup
+        await expect(page.locator(".mx_Toast_toast", { hasText: "Back up your chats" })).not.toBeVisible();
+        await checkDeviceIsConnectedKeyBackup(app, "1", true);
+    });
+
+    test("should not close the recovery setup dialog when clicking the background", async ({ page }) => {
+        // Given the recovery setup dialog is shown
+        const toast = await getToast(page, "Back up your chats");
+        await toast.getByRole("button", { name: "Create recovery key" }).click();
+
+        const dialog = page.getByRole("dialog", { name: "Get recovery key" });
+        await expect(dialog.getByText("Save your recovery key somewhere safe")).toBeVisible();
+
+        // When we click the dialog background
+        await page.getByTestId("dialog-background").click({ position: { x: 10, y: 10 } });
+        await page.waitForTimeout(500);
+
+        // Then the dialog is still shown
+        await expect(dialog.getByText("Save your recovery key somewhere safe")).toBeVisible();
+
+        // And the Cancel button still closes it
+        await dialog.getByRole("button", { name: "Cancel" }).click();
+        await expect(dialog).not.toBeVisible();
+    });
+});
+
 test.describe("Verify this device toast", () => {
+    // This is also testing skipping verification, hence need to allow it
+    test.use({
+        config: {
+            force_verification: false,
+        },
+    });
+
     test(
         "The toast is displayed if we are not verified",
         { tag: "@screenshot" },

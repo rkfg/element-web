@@ -5,7 +5,6 @@ SPDX-License-Identifier: AGPL-3.0-only OR GPL-3.0-only OR LicenseRef-Element-Com
 Please see LICENSE files in the repository root for full details.
 */
 
-import { KJUR } from "jsrsasign";
 import {
     type IOpenIDCredentials,
     type IWidgetApiRequest,
@@ -32,6 +31,7 @@ import { type IConfigOptions } from "../../IConfigOptions";
 import { SnakedObject } from "../../utils/SnakedObject";
 import { ElementWidgetCapabilities } from "../../stores/widgets/ElementWidgetCapabilities";
 import { getVectorConfig } from "../getconfig";
+import { signJwtHs256 } from "./signJwt";
 
 // We have to trick webpack into loading our CSS for us.
 import "./index.pcss";
@@ -303,10 +303,7 @@ function skipToJitsiSplashScreen(): void {
  *
  * See https://github.com/matrix-org/prosody-mod-auth-matrix-user-verification
  */
-function createJWTToken(openIdToken: IOpenIDCredentials): string {
-    // Header
-    const header = { alg: "HS256", typ: "JWT" };
-    // Payload
+function createJWTToken(openIdToken: IOpenIDCredentials): Promise<string> {
     const payload = {
         // As per Jitsi token auth, `iss` needs to be set to something agreed between
         // JWT generating side and Prosody config. Since we have no configuration for
@@ -330,7 +327,7 @@ function createJWTToken(openIdToken: IOpenIDCredentials): string {
     // Sign JWT
     // The secret string here is irrelevant, we're only using the JWT
     // to transport data to Prosody in the Jitsi stack.
-    return KJUR.jws.JWS.sign("HS256", JSON.stringify(header), JSON.stringify(payload), "notused");
+    return signJwtHs256(payload, "notused");
 }
 
 async function notifyHangup(errorMessage?: string): Promise<void> {
@@ -392,13 +389,12 @@ async function joinConference(audioInput?: string | null, videoInput?: string | 
         logger.log("Got OpenID Connect token");
 
         if (!openIdToken?.access_token) {
-            // eslint-disable-line camelcase
             // We've failing to get a token, don't try to init conference
             logger.warn("Expected to have an OpenID credential, cannot initialize widget.");
             document.getElementById("widgetActionContainer")!.innerText = "Failed to load Jitsi widget";
             return;
         }
-        jwt = createJWTToken(openIdToken);
+        jwt = await createJWTToken(openIdToken);
     }
 
     switchVisibleContainers();
@@ -439,7 +435,7 @@ async function joinConference(audioInput?: string | null, videoInput?: string | 
             // back over the iframe API, and therefore end up crashing
             // https://github.com/jitsi/jitsi-meet/issues/11585
             apiLogLevels: ["warn", "error"],
-        } as any,
+        },
         jwt: jwt,
         lang: mapLanguage(normalizeLanguage(language)),
     };
@@ -469,7 +465,7 @@ async function joinConference(audioInput?: string | null, videoInput?: string | 
     // (regardless of video on or off)
     meetApi.on("videoConferenceJoined", onVideoConferenceJoined);
     meetApi.on("videoConferenceLeft", onVideoConferenceLeft);
-    meetApi.on("readyToClose", closeConference as ExternalAPIEventCallbacks["readyToClose"]);
+    meetApi.on("readyToClose", closeConference satisfies ExternalAPIEventCallbacks["readyToClose"]);
     meetApi.on("errorOccurred", onErrorOccurred);
     meetApi.on("audioMuteStatusChanged", onMuteStatusChanged);
     meetApi.on("videoMuteStatusChanged", onVideoMuteStatusChanged);
@@ -497,7 +493,6 @@ const onVideoConferenceJoined = (): void => {
 
     if (widgetApi) {
         // ignored promise because we don't care if it works
-        // noinspection JSIgnoredPromiseFromCall
         void widgetApi.setAlwaysOnScreen(true);
         void widgetApi.transport.send(ElementWidgetActions.JoinCall, {});
     }

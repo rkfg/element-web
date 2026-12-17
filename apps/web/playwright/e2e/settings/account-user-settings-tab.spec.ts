@@ -92,8 +92,10 @@ test.describe("Account user settings tab", () => {
                             authorization_endpoint: `${EXTERNAL_ACCOUNT_MANAGEMENT_URL}authorize`,
                             token_endpoint: `${EXTERNAL_ACCOUNT_MANAGEMENT_URL}token`,
                             revocation_endpoint: `${EXTERNAL_ACCOUNT_MANAGEMENT_URL}revoke`,
+                            registration_endpoint: `${EXTERNAL_ACCOUNT_MANAGEMENT_URL}register`,
                             response_types_supported: ["code"],
-                            grant_types_supported: ["authorization_code"],
+                            grant_types_supported: ["authorization_code", "refresh_token"],
+                            response_modes_supported: ["query", "fragment"],
                             code_challenge_methods_supported: ["S256"],
                             account_management_uri: EXTERNAL_ACCOUNT_MANAGEMENT_URL,
                         },
@@ -128,7 +130,11 @@ test.describe("Account user settings tab", () => {
         await expect(page.getByRole("tooltip")).toHaveText("Account");
     });
 
-    test("should support adding and removing a profile picture", async ({ uut, page }) => {
+    test("should support adding and removing a profile picture", async ({ uut, page, browserName }) => {
+        // Firefox and WebKit block service workers (see playwright.config.ts), so the avatar thumbnail is
+        // requested without the access token, which the test homeserver rejects with a 404.
+        test.skip(browserName !== "chromium", "needs the service worker to load authenticated media");
+
         const profileSettings = uut.locator(".mx_UserProfileSettings");
         // Upload a picture
         await profileSettings.getByAltText("Upload").setInputFiles(getSampleFilePath("riot.png"));

@@ -6,15 +6,17 @@ exports[`<WidgetContextMenuView /> > renders widget contextmenu with all options
   data-aria-hidden="true"
 >
   <button
-    aria-controls="radix-_r_1_"
+    aria-controls="radix-react-use-id-1"
     aria-disabled="false"
     aria-expanded="true"
     aria-haspopup="menu"
     aria-label="context menu trigger button"
     class="_icon-button_1215g_8"
     data-kind="primary"
+    data-radix-popper-align="start"
+    data-radix-popper-side="right"
     data-state="open"
-    id="radix-_r_0_"
+    id="radix-react-use-id-2"
     inert=""
     role="button"
     style="--cpd-icon-button-size: 24px;"
@@ -22,7 +24,7 @@ exports[`<WidgetContextMenuView /> > renders widget contextmenu with all options
     type="button"
   >
     <div
-      class="_indicator-icon_147l5_17"
+      class="_indicator-icon_j097f_17"
       style="--cpd-icon-button-size: 100%;"
     >
       <svg
@@ -47,15 +49,17 @@ exports[`<WidgetContextMenuView /> > renders widget contextmenu without only bas
   data-aria-hidden="true"
 >
   <button
-    aria-controls="radix-_r_b_"
+    aria-controls="radix-react-use-id-1"
     aria-disabled="false"
     aria-expanded="true"
     aria-haspopup="menu"
     aria-label="context menu trigger button"
     class="_icon-button_1215g_8"
     data-kind="primary"
+    data-radix-popper-align="start"
+    data-radix-popper-side="right"
     data-state="open"
-    id="radix-_r_a_"
+    id="radix-react-use-id-2"
     inert=""
     role="button"
     style="--cpd-icon-button-size: 24px;"
@@ -63,7 +67,7 @@ exports[`<WidgetContextMenuView /> > renders widget contextmenu without only bas
     type="button"
   >
     <div
-      class="_indicator-icon_147l5_17"
+      class="_indicator-icon_j097f_17"
       style="--cpd-icon-button-size: 100%;"
     >
       <svg

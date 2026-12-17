@@ -10,9 +10,11 @@ import classNames from "classnames";
 import { type DOMNode, type Element as ParserElement, domToReact } from "html-react-parser";
 import { textContent, getInnerHTML } from "domutils";
 import { CollapseIcon, CopyIcon, ExpandIcon } from "@vector-im/compound-design-tokens/assets/web/icons";
+import { IconButton } from "@vector-im/compound-web";
 
 import { useSettingValue } from "../../../hooks/useSettings.ts";
 import { CopyTextButton } from "../elements/CopyableText.tsx";
+import { _t } from "../../../i18n";
 
 const MAX_HIGHLIGHT_LENGTH = 4096;
 const MAX_LINES_BEFORE_COLLAPSE = 5;
@@ -26,9 +28,16 @@ const ExpandCollapseButton: React.FC<{
     onClick(this: void): void;
 }> = ({ expanded, onClick }) => {
     return (
-        <span className="mx_EventTile_button" onClick={onClick}>
+        // The same size as the copy button under it (CopyTextButton), so that their icons line up
+        <IconButton
+            tooltip={expanded ? _t("action|collapse") : _t("action|expand")}
+            onClick={onClick}
+            className="mx_EventTile_button"
+            size="28px"
+            style={{ padding: "4px" }} // Work around miscalculated padding on 28px button: https://github.com/element-hq/compound/issues/409
+        >
             {expanded ? <CollapseIcon /> : <ExpandIcon />}
-        </span>
+        </IconButton>
     );
 };
 
@@ -59,7 +68,7 @@ const CodeBlock: React.FC<Props> = ({ preNode }) => {
         const number = innerHTML.replace(/\n(<\/code>)?$/, "").split(/\n/).length;
         // Iterate through lines starting with 1 (number of the first line is 1)
         lineNumbers = (
-            <span className="mx_EventTile_lineNumbers">
+            <span className="mx_EventTile_lineNumbers" data-event-tile-line-numbers>
                 {Array.from({ length: number }, (_, i) => i + 1).map((i) => (
                     <span key={i}>{i}</span>
                 ))}
@@ -107,7 +116,7 @@ const CodeBlock: React.FC<Props> = ({ preNode }) => {
     }
 
     function highlightCodeRef(div: HTMLElement | null): void {
-        highlightCode(div);
+        void highlightCode(div);
     }
 
     let content = domToReact(preNode.children as DOMNode[]);
@@ -121,7 +130,8 @@ const CodeBlock: React.FC<Props> = ({ preNode }) => {
         <div className="mx_EventTile_pre_container">
             <pre
                 className={classNames({
-                    mx_EventTile_collapsedCodeBlock: !expanded,
+                    "mx_EventTile_collapsedCodeBlock": !expanded,
+                    "mx_EventTile_pre--lineNumbers": !!lineNumbers,
                 })}
             >
                 {lineNumbers}

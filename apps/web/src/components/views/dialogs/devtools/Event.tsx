@@ -16,6 +16,7 @@ import BaseTool, { DevtoolsContext, type IDevtoolsProps } from "./BaseTool";
 import MatrixClientContext from "../../../../contexts/MatrixClientContext";
 import withValidation from "../../elements/Validation";
 import SyntaxHighlight from "../../elements/SyntaxHighlight";
+import { BUNDLED_URL_PREVIEWS, UNSTABLE_BUNDLED_URL_PREVIEWS } from "../../../../utils/bundledUrlPreviews";
 
 export const stringify = (object: object): string => {
     return JSON.stringify(object, null, 2);
@@ -101,7 +102,7 @@ export const EventEditor: React.FC<IEventEditorProps> = ({ fieldDefs, defaultCon
 
         if (!valid) {
             contentField.current?.focus();
-            contentField.current?.validate({ focused: true });
+            void contentField.current?.validate({ focused: true });
             return;
         }
 
@@ -199,6 +200,12 @@ export const TimelineEventEditor: React.FC<IEditorProps> = ({ mxEvent, onBack })
                 rel_type: "m.replace",
                 event_id: getBaseEventId(mxEvent),
             },
+            ...(BUNDLED_URL_PREVIEWS in originalContent
+                ? { [BUNDLED_URL_PREVIEWS]: originalContent[BUNDLED_URL_PREVIEWS] }
+                : {}),
+            ...(UNSTABLE_BUNDLED_URL_PREVIEWS in originalContent
+                ? { [UNSTABLE_BUNDLED_URL_PREVIEWS]: originalContent[UNSTABLE_BUNDLED_URL_PREVIEWS] }
+                : {}),
         };
 
         defaultContent = stringify(newContent);

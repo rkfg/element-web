@@ -11,7 +11,7 @@ import { capitalize, sum } from "lodash";
 import {
     type HierarchyRoom,
     type IPublicRoomsChunkRoom,
-    JoinRule,
+    type JoinRule,
     type MatrixClient,
     type Room,
     RoomMember,
@@ -29,19 +29,19 @@ import React, {
     useRef,
     useState,
 } from "react";
-import sanitizeHtml from "sanitize-html";
+import { copyPlainTextToClipboard, sanitizeHtml } from "@element-hq/element-web-shared-utils";
 import {
     ChatIcon,
     RoomIcon,
     SpaceIcon,
     UserProfileIcon,
-    FavouriteIcon,
     HomeIcon,
     GroupIcon,
     CloseIcon,
     LinkIcon,
 } from "@vector-im/compound-design-tokens/assets/web/icons";
 
+import { isKnockJoinRule } from "../../../../utils/room/isKnockJoinRule";
 import { KeyBindingAction } from "../../../../accessibility/KeyboardShortcuts";
 import {
     findNextSiblingElement,
@@ -50,6 +50,8 @@ import {
     RovingTabIndexProvider,
 } from "../../../../accessibility/RovingTabIndex";
 import { mediaFromMxc } from "../../../../customisations/Media";
+import { shouldShowComponent } from "../../../../customisations/helpers/UIComponents";
+import { UIComponent } from "../../../../settings/UIFeature";
 import { Action } from "../../../../dispatcher/actions";
 import defaultDispatcher from "../../../../dispatcher/dispatcher";
 import { type ViewRoomPayload } from "../../../../dispatcher/payloads/ViewRoomPayload";
@@ -70,22 +72,20 @@ import SettingsStore from "../../../../settings/SettingsStore";
 import { BreadcrumbsStore } from "../../../../stores/BreadcrumbsStore";
 import { type RoomNotificationState } from "../../../../stores/notifications/RoomNotificationState";
 import { RoomNotificationStateStore } from "../../../../stores/notifications/RoomNotificationStateStore";
-import { RecentAlgorithm } from "../../../../stores/room-list/algorithms/tag-sorting/RecentAlgorithm";
-import { SdkContextClass } from "../../../../contexts/SDKContext";
+import { compareRoomsByRecency } from "../../../../utils/room/sortRoomsByRecency";
+import { SDKContextClass } from "../../../../contexts/SDKContextClass";
 import { getMetaSpaceName, MetaSpace } from "../../../../stores/spaces";
-import SpaceStore from "../../../../stores/spaces/SpaceStore";
 import { DirectoryMember, type Member, startDmOnFirstMessage } from "../../../../utils/direct-messages";
 import DMRoomMap from "../../../../utils/DMRoomMap";
 import { makeUserPermalink } from "../../../../utils/permalinks/Permalinks";
 import { buildActivityScores, buildMemberScores, compareMembers } from "../../../../utils/SortMembers";
-import { copyPlaintext } from "../../../../utils/strings";
 import BaseAvatar from "../../avatars/BaseAvatar";
 import DecoratedRoomAvatar from "../../avatars/DecoratedRoomAvatar";
 import { SearchResultAvatar } from "../../avatars/SearchResultAvatar";
 import { NetworkDropdown } from "../../directory/NetworkDropdown";
 import AccessibleButton, { type ButtonEvent } from "../../elements/AccessibleButton";
 import Spinner from "../../elements/Spinner";
-import NotificationBadge from "../../rooms/NotificationBadge";
+import { NotificationBadge } from "../../rooms/NotificationBadge/NotificationBadge";
 import BaseDialog from "../BaseDialog";
 import { Option } from "./Option";
 import { PublicRoomResultDetails } from "./PublicRoomResultDetails";
@@ -94,7 +94,6 @@ import { RoomContextDetails } from "../../rooms/RoomContextDetails";
 import { TooltipOption } from "./TooltipOption";
 import { isLocalRoom } from "../../../../utils/localRoom/isLocalRoom";
 import RoomAvatar from "../../avatars/RoomAvatar";
-import { useFeatureEnabled } from "../../../../hooks/useSettings";
 import { filterBoolean } from "../../../../utils/arrays";
 import { transformSearchTerm } from "../../../../utils/SearchInput";
 import { Filter } from "./Filter";
@@ -102,6 +101,7 @@ import { Filter } from "./Filter";
 const MAX_RECENT_SEARCHES = 10;
 const SECTION_LIMIT = 50; // only show 50 results per section for performance reasons
 const AVATAR_SIZE = "24px";
+const NO_PUBLIC_ROOMS: IPublicRoomsChunkRoom[] = [];
 
 interface IProps {
     initialText?: string;
@@ -156,10 +156,6 @@ function metaspaceToIcon(key: MetaSpace): JSX.Element | undefined {
     switch (key) {
         case MetaSpace.Home:
             return <HomeIcon />;
-        case MetaSpace.Favourites:
-            return <FavouriteIcon />;
-        case MetaSpace.People:
-            return <UserProfileIcon />;
         case MetaSpace.Orphans:
             return <RoomIcon />;
     }
@@ -252,8 +248,6 @@ const toMemberResult = (member: Member | RoomMember, alreadyFiltered: boolean): 
     query: [member.userId.toLowerCase(), member.name.toLowerCase()].filter(Boolean),
 });
 
-const recentAlgorithm = new RecentAlgorithm();
-
 export const useWebSearchMetrics = (numResults: number, queryLength: number, viaSpotlight: boolean): void => {
     useEffect(() => {
         if (!queryLength) return;
@@ -274,8 +268,8 @@ export const useWebSearchMetrics = (numResults: number, queryLength: number, via
     }, [numResults, queryLength, viaSpotlight]);
 };
 
-const findVisibleRooms = (cli: MatrixClient, msc3946ProcessDynamicPredecessor: boolean): Room[] => {
-    return cli.getVisibleRooms(msc3946ProcessDynamicPredecessor).filter((room) => {
+const findVisibleRooms = (cli: MatrixClient): Room[] => {
+    return cli.getVisibleRooms().filter((room) => {
         // Do not show local rooms
         if (isLocalRoom(room)) return false;
 
@@ -317,7 +311,7 @@ const roomAriaUnreadLabel = (room: Room, notification: RoomNotificationState): s
 };
 
 const canAskToJoin = (joinRule?: JoinRule): boolean => {
-    return SettingsStore.getValue("feature_ask_to_join") && JoinRule.Knock === joinRule;
+    return SettingsStore.getValue("feature_ask_to_join") && isKnockJoinRule(joinRule);
 };
 
 interface IDirectoryOpts {
@@ -343,7 +337,6 @@ const SpotlightDialog: React.FC<IProps> = ({ initialText = "", initialFilter = n
         const memberScores = buildMemberScores(cli);
         return compareMembers(activityScores, memberScores);
     }, [cli]);
-    const msc3946ProcessDynamicPredecessor = useFeatureEnabled("feature_dynamic_room_predecessors");
 
     const ownInviteLink = makeUserPermalink(cli.getUserId()!);
     const [inviteLinkCopied, setInviteLinkCopied] = useState<boolean>(false);
@@ -351,7 +344,8 @@ const SpotlightDialog: React.FC<IProps> = ({ initialText = "", initialFilter = n
 
     const [supportsSpaceFiltering, setSupportsSpaceFiltering] = useState(true); // assume it does until we find out it doesn't
     useEffect(() => {
-        cli.isVersionSupported("v1.4")
+        void cli
+            .isVersionSupported("v1.4")
             .then((supported) => {
                 return supported || cli.doesServerSupportUnstableFeature("org.matrix.msc3827.stable");
             })
@@ -389,8 +383,14 @@ const SpotlightDialog: React.FC<IProps> = ({ initialText = "", initialFilter = n
     useDebouncedCallback(filter === Filter.People, searchPeople, searchParams);
     useDebouncedCallback(filter === Filter.People, searchProfileInfo, searchParams);
 
+    // Public rooms are only shown under their own filters. Leaving them out otherwise means that a search still
+    // running when its filter is removed does not change the results when it finishes, as that would move the
+    // keyboard selection back to the first option.
+    const shownPublicRooms =
+        filter === Filter.PublicRooms || filter === Filter.PublicSpaces ? publicRooms : NO_PUBLIC_ROOMS;
+
     const possibleResults = useMemo<Result[]>(() => {
-        const visibleRooms = findVisibleRooms(cli, msc3946ProcessDynamicPredecessor);
+        const visibleRooms = findVisibleRooms(cli);
         const roomResults = visibleRooms.map(toRoomResult);
         const userResults: IMemberResult[] = [];
 
@@ -427,20 +427,20 @@ const SpotlightDialog: React.FC<IProps> = ({ initialText = "", initialFilter = n
         }
 
         return [
-            ...SpaceStore.instance.enabledMetaSpaces.map((spaceKey) => ({
+            ...SDKContextClass.instance.spaceStore.enabledMetaSpaces.map((spaceKey) => ({
                 section: Section.Spaces,
                 filter: [] as Filter[],
                 avatar: <div className="mx_SpotlightDialog_metaspaceResult">{metaspaceToIcon(spaceKey)}</div>,
-                name: getMetaSpaceName(spaceKey, SpaceStore.instance.allRoomsInHome),
+                name: getMetaSpaceName(spaceKey, SDKContextClass.instance.spaceStore.allRoomsInHome),
                 onClick() {
-                    SpaceStore.instance.setActiveSpace(spaceKey);
+                    SDKContextClass.instance.spaceStore.setActiveSpace(spaceKey);
                 },
             })),
             ...roomResults,
             ...userResults,
-            ...publicRooms.map(toPublicRoomResult),
+            ...shownPublicRooms.map(toPublicRoomResult),
         ].filter((result) => filter === null || result.filter.includes(filter));
-    }, [cli, userDirectorySearchResults, profile, publicRooms, filter, msc3946ProcessDynamicPredecessor]);
+    }, [cli, userDirectorySearchResults, profile, shownPublicRooms, filter]);
 
     const results = useMemo<Record<Section, Result[]>>(() => {
         const results: Record<Section, Result[]> = {
@@ -498,7 +498,6 @@ const SpotlightDialog: React.FC<IProps> = ({ initialText = "", initialFilter = n
         }
 
         // Sort results by most recent activity
-
         const myUserId = cli.getSafeUserId();
         for (const resultArray of Object.values(results)) {
             resultArray.sort((a: Result, b: Result) => {
@@ -507,7 +506,7 @@ const SpotlightDialog: React.FC<IProps> = ({ initialText = "", initialFilter = n
                     if (!isRoomResult(b)) return -1;
                     if (!isRoomResult(a)) return -1;
 
-                    return recentAlgorithm.getLastTs(b.room, myUserId) - recentAlgorithm.getLastTs(a.room, myUserId);
+                    return compareRoomsByRecency(a.room, b.room, myUserId);
                 } else if (isMemberResult(a) || isMemberResult(b)) {
                     // Member results should appear just after room results
                     if (!isMemberResult(b)) return -1;
@@ -520,20 +519,27 @@ const SpotlightDialog: React.FC<IProps> = ({ initialText = "", initialFilter = n
         }
 
         return results;
-    }, [trimmedQuery, filter, cli, possibleResults, userDirectorySearchResults, memberComparator]);
+    }, [cli, trimmedQuery, filter, possibleResults, userDirectorySearchResults, memberComparator]);
 
     const numResults = sum(Object.values(results).map((it) => it.length));
     useWebSearchMetrics(numResults, query.length, true);
 
-    const activeSpace = SpaceStore.instance.activeSpaceRoom;
+    const activeSpace = SDKContextClass.instance.spaceStore.activeSpaceRoom;
     const [spaceResults, spaceResultsLoading] = useSpaceResults(activeSpace ?? undefined, query);
 
     const setQuery = (e: ChangeEvent<HTMLInputElement>): void => {
         const newQuery = transformSearchTerm(e.currentTarget.value);
         _setQuery(newQuery);
     };
+    // The first option stays selected as the results change, until the user moves the selection themselves, so that
+    // results arriving late do not take the selection from under them. Declared before the effect below so it runs first.
+    const userMovedSelection = useRef(false);
     useEffect(() => {
-        setTimeout(() => {
+        userMovedSelection.current = false;
+    }, [trimmedQuery, filter]);
+    useEffect(() => {
+        const timeout = setTimeout(() => {
+            if (userMovedSelection.current) return;
             const node = rovingContext.state.nodes[0];
             if (node) {
                 rovingContext.dispatch({
@@ -545,9 +551,10 @@ const SpotlightDialog: React.FC<IProps> = ({ initialText = "", initialFilter = n
                 });
             }
         });
+        return () => clearTimeout(timeout);
         // we intentionally ignore changes to the rovingContext for the purpose of this hook
         // we only want to reset the focus whenever the results or filters change
-        // eslint-disable-next-line
+        // oxlint-disable-next-line react-hooks/exhaustive-deps
     }, [results, filter]);
 
     const viewRoom = (
@@ -568,7 +575,7 @@ const SpotlightDialog: React.FC<IProps> = ({ initialText = "", initialFilter = n
             recents.delete(room.roomId);
             recents.add(room.roomId);
 
-            SettingsStore.setValue(
+            void SettingsStore.setValue(
                 "SpotlightSearch.recentSearches",
                 null,
                 SettingLevel.ACCOUNT,
@@ -673,8 +680,13 @@ const SpotlightDialog: React.FC<IProps> = ({ initialText = "", initialFilter = n
                         {...ariaProperties}
                     >
                         <DecoratedRoomAvatar room={result.room} size={AVATAR_SIZE} tooltipProps={{ tabIndex: -1 }} />
-                        {result.room.name}
-                        <NotificationBadge notification={notification} />
+                        <span className="mx_SpotlightDialog_result_name" title={result.room.name}>
+                            {result.room.name}
+                        </span>
+                        <NotificationBadge
+                            notification={notification}
+                            className="mx_SpotlightDialog_notificationBadge"
+                        />
                         <RoomContextDetails
                             id={`mx_SpotlightDialog_button_result_${result.room.roomId}_details`}
                             className="mx_SpotlightDialog_result_details"
@@ -689,7 +701,7 @@ const SpotlightDialog: React.FC<IProps> = ({ initialText = "", initialFilter = n
                         id={`mx_SpotlightDialog_button_result_${result.member.userId}`}
                         key={`${Section[result.section]}-${result.member.userId}`}
                         onClick={() => {
-                            startDmOnFirstMessage(cli, [result.member]);
+                            void startDmOnFirstMessage(cli, [result.member]);
                             onFinished();
                         }}
                         aria-label={
@@ -698,7 +710,14 @@ const SpotlightDialog: React.FC<IProps> = ({ initialText = "", initialFilter = n
                         aria-describedby={`mx_SpotlightDialog_button_result_${result.member.userId}_details`}
                     >
                         <SearchResultAvatar user={result.member} size={AVATAR_SIZE} />
-                        {result.member instanceof RoomMember ? result.member.rawDisplayName : result.member.name}
+                        <span
+                            className="mx_SpotlightDialog_result_name"
+                            title={
+                                result.member instanceof RoomMember ? result.member.rawDisplayName : result.member.name
+                            }
+                        >
+                            {result.member instanceof RoomMember ? result.member.rawDisplayName : result.member.name}
+                        </span>
                         <div
                             id={`mx_SpotlightDialog_button_result_${result.member.userId}_details`}
                             className="mx_SpotlightDialog_result_details"
@@ -898,34 +917,32 @@ const SpotlightDialog: React.FC<IProps> = ({ initialText = "", initialFilter = n
                         {_t("spotlight_dialog|other_rooms_in_space", { spaceName: activeSpace.name })}
                     </h4>
                     <div>
-                        {spaceResults.slice(0, SECTION_LIMIT).map(
-                            (room: HierarchyRoom): JSX.Element => (
-                                <Option
-                                    id={`mx_SpotlightDialog_button_result_${room.room_id}`}
-                                    key={room.room_id}
-                                    onClick={(ev) => {
-                                        viewRoom({ roomId: room.room_id }, true, ev?.type !== "click");
-                                    }}
-                                >
-                                    <BaseAvatar
-                                        name={room.name}
-                                        idName={room.room_id}
-                                        url={
-                                            room.avatar_url
-                                                ? mediaFromMxc(room.avatar_url).getSquareThumbnailHttp(
-                                                      parseInt(AVATAR_SIZE, 10),
-                                                  )
-                                                : null
-                                        }
-                                        size={AVATAR_SIZE}
-                                    />
-                                    {room.name || room.canonical_alias}
-                                    {room.name && room.canonical_alias && (
-                                        <div className="mx_SpotlightDialog_result_details">{room.canonical_alias}</div>
-                                    )}
-                                </Option>
-                            ),
-                        )}
+                        {spaceResults.slice(0, SECTION_LIMIT).map((room: HierarchyRoom): JSX.Element => (
+                            <Option
+                                id={`mx_SpotlightDialog_button_result_${room.room_id}`}
+                                key={room.room_id}
+                                onClick={(ev) => {
+                                    viewRoom({ roomId: room.room_id }, true, ev?.type !== "click");
+                                }}
+                            >
+                                <BaseAvatar
+                                    name={room.name}
+                                    idName={room.room_id}
+                                    url={
+                                        room.avatar_url
+                                            ? mediaFromMxc(room.avatar_url).getSquareThumbnailHttp(
+                                                  parseInt(AVATAR_SIZE, 10),
+                                              )
+                                            : null
+                                    }
+                                    size={AVATAR_SIZE}
+                                />
+                                {room.name || room.canonical_alias}
+                                {room.name && room.canonical_alias && (
+                                    <div className="mx_SpotlightDialog_result_details">{room.canonical_alias}</div>
+                                )}
+                            </Option>
+                        ))}
                         {spaceResultsLoading && <Spinner />}
                     </div>
                 </div>
@@ -977,7 +994,7 @@ const SpotlightDialog: React.FC<IProps> = ({ initialText = "", initialFilter = n
                         className="mx_SpotlightDialog_inviteLink"
                         onClick={() => {
                             setInviteLinkCopied(true);
-                            copyPlaintext(ownInviteLink);
+                            void copyPlainTextToClipboard(ownInviteLink);
                         }}
                         onTooltipOpenChange={(open) => {
                             if (!open) setInviteLinkCopied(false);
@@ -1019,7 +1036,7 @@ const SpotlightDialog: React.FC<IProps> = ({ initialText = "", initialFilter = n
         }
 
         let groupChatSection: JSX.Element | undefined;
-        if (filter === Filter.People) {
+        if (filter === Filter.People && shouldShowComponent(UIComponent.CreateDM)) {
             groupChatSection = (
                 <div
                     className="mx_SpotlightDialog_section mx_SpotlightDialog_otherSearches"
@@ -1038,8 +1055,32 @@ const SpotlightDialog: React.FC<IProps> = ({ initialText = "", initialFilter = n
             );
         }
 
+        // The shortcuts below the results are options in their own right, so with nothing above them
+        // the first one is selected by default and enter drops the user into a filter they never
+        // asked for. Saying there are no results gives that default selection somewhere harmless to
+        // land, and the shortcuts are still an arrow key away.
+        let noResultsSection: JSX.Element | undefined;
+        const hasResults =
+            !!results[Section.People].length ||
+            (filter === Filter.People && !!results[Section.Suggestions].length) ||
+            !!results[Section.Rooms].length ||
+            !!results[Section.Spaces].length ||
+            !!results[Section.PublicRoomsAndSpaces].length ||
+            !!spaceResults.length ||
+            !!joinRoomSection;
+        if (trimmedQuery && !hasResults) {
+            noResultsSection = (
+                <div className="mx_SpotlightDialog_section mx_SpotlightDialog_results" role="group">
+                    <Option id="mx_SpotlightDialog_button_noResults" onClick={null}>
+                        {_t("spotlight_dialog|no_results")}
+                    </Option>
+                </div>
+            );
+        }
+
         content = (
             <>
+                {noResultsSection}
                 {peopleSection}
                 {suggestionsSection}
                 {roomsSection}
@@ -1096,7 +1137,10 @@ const SpotlightDialog: React.FC<IProps> = ({ initialText = "", initialFilter = n
                                         tooltipProps={{ tabIndex: -1 }}
                                     />
                                     {room.name}
-                                    <NotificationBadge notification={notification} />
+                                    <NotificationBadge
+                                        notification={notification}
+                                        className="mx_SpotlightDialog_notificationBadge"
+                                    />
                                     <RoomContextDetails
                                         id={`mx_SpotlightDialog_button_recentSearch_${room.roomId}_details`}
                                         className="mx_SpotlightDialog_result_details"
@@ -1122,7 +1166,7 @@ const SpotlightDialog: React.FC<IProps> = ({ initialText = "", initialFilter = n
                     </h4>
                     <div>
                         {BreadcrumbsStore.instance.rooms
-                            .filter((r) => r.roomId !== SdkContextClass.instance.roomViewStore.getRoomId())
+                            .filter((r) => r.roomId !== SDKContextClass.instance.roomViewStore.getRoomId())
                             .map((room) => (
                                 <TooltipOption
                                     id={`mx_SpotlightDialog_button_recentlyViewed_${room.roomId}`}
@@ -1213,6 +1257,7 @@ const SpotlightDialog: React.FC<IProps> = ({ initialText = "", initialFilter = n
         }
 
         if (node) {
+            userMovedSelection.current = true;
             rovingContext.dispatch({
                 type: RovingStateActionType.SetFocus,
                 payload: { node },

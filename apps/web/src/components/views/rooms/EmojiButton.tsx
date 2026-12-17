@@ -9,12 +9,13 @@ Please see LICENSE files in the repository root for full details.
 import classNames from "classnames";
 import React, { type JSX, useContext } from "react";
 import { ReactionIcon } from "@vector-im/compound-design-tokens/assets/web/icons";
+import { type CustomEmojiItem } from "@element-hq/web-shared-components";
 
 import { _t } from "../../../languageHandler";
 import ContextMenu, { aboveLeftOf, type MenuProps, useContextMenu } from "../../structures/ContextMenu";
-import EmojiPicker from "../emojipicker/EmojiPicker";
-import { CollapsibleButton } from "./CollapsibleButton";
-import { OverflowMenuContext } from "./MessageComposerButtons";
+import { CollapsibleButton, OverflowMenuContext } from "./CollapsibleButton";
+import { EmojiPickerWithRecents } from "../../../emojipicker/EmojiPickerWithRecents";
+import { useCustomEmojiItems } from "../../../emojipicker/useCustomEmojiItems";
 
 interface IEmojiButtonProps {
     addEmoji: (unicode: string) => boolean;
@@ -27,6 +28,7 @@ interface IEmojiButtonProps {
 export function EmojiButton({ addEmoji, addCustomEmoji, menuPosition, className, roomId }: IEmojiButtonProps): JSX.Element {
     const overflowMenuCloser = useContext(OverflowMenuContext);
     const [menuDisplayed, button, openMenu, closeMenu] = useContextMenu();
+    const customEmojis = useCustomEmojiItems(roomId);
 
     let contextMenu: React.ReactElement | null = null;
     if (menuDisplayed && button.current) {
@@ -38,10 +40,16 @@ export function EmojiButton({ addEmoji, addCustomEmoji, menuPosition, className,
 
         contextMenu = (
             <ContextMenu {...position} onFinished={onFinished} managed={false} focusLock>
-                <EmojiPicker
-                    roomId={roomId}
+                <EmojiPickerWithRecents
                     onChoose={addEmoji}
-                    onChooseCustomEmoji={addCustomEmoji}
+                    onChooseCustomEmoji={
+                        addCustomEmoji
+                            ? (emoji: CustomEmojiItem) => {
+                                  addCustomEmoji(emoji.shortcode, emoji.url);
+                              }
+                            : undefined
+                    }
+                    customEmojis={customEmojis}
                     onFinished={onFinished}
                 />
             </ContextMenu>
@@ -61,6 +69,8 @@ export function EmojiButton({ addEmoji, addCustomEmoji, menuPosition, className,
                 onClick={openMenu}
                 title={_t("common|emoji")}
                 inputRef={button}
+                aria-haspopup={true}
+                aria-expanded={menuDisplayed}
             >
                 <ReactionIcon />
             </CollapsibleButton>

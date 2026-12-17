@@ -7,17 +7,16 @@ Please see LICENSE files in the repository root for full details.
 
 import type { StorybookConfig } from "@storybook/react-vite";
 import fs from "node:fs";
-import { nodePolyfills } from "vite-plugin-node-polyfills";
 import { mergeConfig, normalizePath, type Plugin } from "vite";
-import { dirname, join } from "node:path";
+import path from "node:path";
 import { fileURLToPath } from "node:url";
 
-const __dirname = dirname(fileURLToPath(import.meta.url));
-const srcRoot = normalizePath(join(__dirname, "..", "src"));
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const srcRoot = normalizePath(path.join(__dirname, "..", "src"));
 const sharedComponentsLayer = "shared-components";
 
 // Get a list of available languages so the language selector can display them at runtime
-const languageFiles = fs.readdirSync(join(__dirname, "..", "src", "i18n", "strings")).map((f) => f.slice(0, -5));
+const languageFiles = fs.readdirSync(path.join(__dirname, "..", "src", "i18n", "strings")).map((f) => f.slice(0, -5));
 
 const languages: Record<string, string> = {};
 for (const lang of languageFiles) {
@@ -35,7 +34,7 @@ for (const lang of languageFiles) {
  * It is needed in projects that use Yarn PnP or are set up within a monorepo.
  */
 function getAbsolutePath(value: string): any {
-    return dirname(fileURLToPath(import.meta.resolve(`${value}/package.json`)));
+    return path.dirname(fileURLToPath(import.meta.resolve(`${value}/package.json`)));
 }
 
 function layerSharedComponentCssModules(): Plugin {
@@ -82,13 +81,11 @@ const config: StorybookConfig = {
         return mergeConfig(config, {
             plugins: [
                 layerSharedComponentCssModules(),
-                // Needed for counterpart to work
-                nodePolyfills({ include: ["util"], globals: { global: false } }),
                 {
                     name: "language-middleware",
                     configureServer(server) {
                         server.middlewares.use((req, res, next) => {
-                            if (req.url === "/i18n/languages.json") {
+                            if (req.url?.split("?")[0] === "/i18n/languages.json") {
                                 // Dynamically generate a languages.json file based on what files are available
                                 res.setHeader("Content-Type", "application/json");
                                 res.end(JSON.stringify(languages));
@@ -101,7 +98,7 @@ const config: StorybookConfig = {
                                 // the app requests.
                                 const langFile = req.url.split("/").pop();
                                 res.setHeader("Content-Type", "application/json");
-                                fs.createReadStream(`src/i18n/strings/${langFile}`).pipe(res);
+                                fs.createReadStream(path.join(srcRoot, `i18n/strings/${langFile}`)).pipe(res);
                             } else {
                                 next();
                             }
@@ -109,6 +106,9 @@ const config: StorybookConfig = {
                     },
                 },
             ],
+            // @matrix-org/emojibase-bindings reads process.env.MAX_EMOJI_VERSION when it loads,
+            // and there is no `process` in the browser. Leave it unset, as it is for the web app.
+            define: { "process.env.MAX_EMOJI_VERSION": "undefined" },
             server: {
                 allowedHosts: ["localhost", ".docker.internal"],
             },

@@ -33,7 +33,6 @@ import {
     GuestAccess,
     HistoryVisibility,
     type HierarchyRoom,
-    JoinRule,
 } from "matrix-js-sdk/src/matrix";
 import { RoomHierarchy } from "matrix-js-sdk/src/room-hierarchy";
 import classNames from "classnames";
@@ -43,6 +42,7 @@ import { KnownMembership, type SpaceChildEventContent } from "matrix-js-sdk/src/
 import { ChevronDownIcon, CheckIcon } from "@vector-im/compound-design-tokens/assets/web/icons";
 import { LinkedText } from "@element-hq/web-shared-components";
 
+import { isKnockJoinRule } from "../../utils/room/isKnockJoinRule";
 import defaultDispatcher from "../../dispatcher/dispatcher";
 import { _t } from "../../languageHandler";
 import AccessibleButton, { type ButtonEvent } from "../views/elements/AccessibleButton";
@@ -62,7 +62,6 @@ import { Action } from "../../dispatcher/actions";
 import { type IState, RovingTabIndexProvider, useRovingTabIndex } from "../../accessibility/RovingTabIndex";
 import MatrixClientContext from "../../contexts/MatrixClientContext";
 import { useTypedEventEmitterState } from "../../hooks/useEventEmitter";
-import { type IOOBData } from "../../stores/ThreepidInviteStore";
 import { awaitRoomDownSync } from "../../utils/RoomUpgrade";
 import { type ViewRoomPayload } from "../../dispatcher/payloads/ViewRoomPayload";
 import { type JoinRoomReadyPayload } from "../../dispatcher/payloads/JoinRoomReadyPayload";
@@ -70,7 +69,6 @@ import { KeyBindingAction } from "../../accessibility/KeyboardShortcuts";
 import { getKeyBindingsManager } from "../../KeyBindingsManager";
 import { getTopic } from "../../hooks/room/useTopic";
 import { getDisplayAliasForAliasSet } from "../../Rooms";
-import SettingsStore from "../../settings/SettingsStore";
 import { filterBoolean } from "../../utils/arrays.ts";
 import { type RoomViewStore } from "../../stores/RoomViewStore.tsx";
 import RoomContext from "../../contexts/RoomContext.ts";
@@ -154,7 +152,7 @@ const Tile: React.FC<ITileProps> = ({
                 <Spinner size={24} />
             </AccessibleButton>
         );
-    } else if (joinedRoom || room.join_rule === JoinRule.Knock) {
+    } else if (joinedRoom || isKnockJoinRule(room.join_rule)) {
         // If the room is knockable, show the "View" button even if we are not a member; that
         // allows us to reuse the "request to join" UX in RoomView.
         button = (
@@ -180,10 +178,13 @@ const Tile: React.FC<ITileProps> = ({
         if (hasPermissions) {
             checkbox = (
                 <StyledCheckbox
-                    role="presentation"
                     aria-labelledby={checkboxLabelId}
                     checked={!!selected}
                     tabIndex={-1}
+                    onClick={(e) => {
+                        // Stop clicks propagating to the parent as that also causes a toggle
+                        e.stopPropagation();
+                    }}
                     onChange={(e) => {
                         e.stopPropagation();
                         onToggleClick();
@@ -198,12 +199,7 @@ const Tile: React.FC<ITileProps> = ({
                         ev.stopPropagation();
                     }}
                 >
-                    <StyledCheckbox
-                        role="presentation"
-                        aria-labelledby={checkboxLabelId}
-                        disabled={true}
-                        tabIndex={-1}
-                    />
+                    <StyledCheckbox aria-labelledby={checkboxLabelId} disabled={true} tabIndex={-1} />
                 </TextWithTooltip>
             );
         }
@@ -287,8 +283,9 @@ const Tile: React.FC<ITileProps> = ({
     let childSection: JSX.Element | undefined;
     let onKeyDown: KeyboardEventHandler | undefined;
     if (children) {
-        // the chevron is purposefully a div rather than a button as it should be ignored for a11y
         childToggle = (
+            // the chevron is purposefully a div rather than a button as it should be ignored for a11y
+            // oxlint-disable-next-line jsx-a11y/click-events-have-key-events
             <div
                 className={classNames("mx_SpaceHierarchy_subspace_toggle", {
                     mx_SpaceHierarchy_subspace_toggle_shown: showChildren,
@@ -405,7 +402,7 @@ export const showRoom = (cli: MatrixClient, hierarchy: RoomHierarchy, roomId: st
             // XXX: This logic is duplicated from the JS SDK which would normally decide what the name is.
             name: room?.name || roomAlias || _t("common|unnamed_room"),
             roomType,
-        } as IOOBData,
+        },
         metricsTrigger: "RoomDirectory",
     });
 };
@@ -471,11 +468,7 @@ interface IHierarchyLevelProps {
 }
 
 export const toLocalRoom = (cli: MatrixClient, room: HierarchyRoom, hierarchy: RoomHierarchy): HierarchyRoom => {
-    const history = cli.getRoomUpgradeHistory(
-        room.room_id,
-        true,
-        SettingsStore.getValue("feature_dynamic_room_predecessors"),
-    );
+    const history = cli.getRoomUpgradeHistory(room.room_id, true);
 
     // Pick latest room that is actually part of the hierarchy
     let cliRoom: Room | null = null;
@@ -798,7 +791,7 @@ const SpaceHierarchy: React.FC<IProps> = ({ space, initialText = "", showRoom, a
 
         // Walk back up the tree to find all parents of the direct matches to show their place in the hierarchy
         const visited = new Set<string>();
-        const queue = [...directMatches.map((r) => r.room_id)];
+        const queue = directMatches.map((r) => r.room_id);
         while (queue.length) {
             const roomId = queue.pop()!;
             visited.add(roomId);
@@ -863,25 +856,23 @@ const SpaceHierarchy: React.FC<IProps> = ({ space, initialText = "", showRoom, a
                     let results: JSX.Element | undefined;
                     if (filteredRoomSet.size && root) {
                         results = (
-                            <>
-                                <HierarchyLevel
-                                    root={root}
-                                    roomSet={filteredRoomSet}
-                                    hierarchy={hierarchy}
-                                    parents={new Set()}
-                                    selectedMap={selected}
-                                    onToggleClick={hasPermissions ? onToggleClick : undefined}
-                                    onViewRoomClick={(roomId, roomType) => showRoom(cli, hierarchy, roomId, roomType)}
-                                    onJoinRoomClick={async (roomId, parents) => {
-                                        for (const parent of parents) {
-                                            if (cli.getRoom(parent)?.getMyMembership() !== KnownMembership.Join) {
-                                                await joinRoom(cli, roomContext.roomViewStore, hierarchy, parent);
-                                            }
+                            <HierarchyLevel
+                                root={root}
+                                roomSet={filteredRoomSet}
+                                hierarchy={hierarchy}
+                                parents={new Set()}
+                                selectedMap={selected}
+                                onToggleClick={hasPermissions ? onToggleClick : undefined}
+                                onViewRoomClick={(roomId, roomType) => showRoom(cli, hierarchy, roomId, roomType)}
+                                onJoinRoomClick={async (roomId, parents) => {
+                                    for (const parent of parents) {
+                                        if (cli.getRoom(parent)?.getMyMembership() !== KnownMembership.Join) {
+                                            await joinRoom(cli, roomContext.roomViewStore, hierarchy, parent);
                                         }
-                                        await joinRoom(cli, roomContext.roomViewStore, hierarchy, roomId);
-                                    }}
-                                />
-                            </>
+                                    }
+                                    await joinRoom(cli, roomContext.roomViewStore, hierarchy, roomId);
+                                }}
+                            />
                         );
                     } else if (!hierarchy.canLoadMore) {
                         results = (

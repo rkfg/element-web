@@ -38,7 +38,6 @@ import SettingsStore from "../../../settings/SettingsStore";
 import { withMatrixClientHOC, type MatrixClientProps } from "../../../contexts/MatrixClientContext";
 import RoomContext from "../../../contexts/RoomContext";
 import { ComposerType } from "../../../dispatcher/payloads/ComposerInsertPayload";
-import type { CustomEmojiInsertPayload } from "../../../dispatcher/payloads/CustomEmojiInsertPayload";
 import { getSlashCommand, isSlashCommand, runSlashCommand, shouldSendAnyway } from "../../../editor/commands";
 import { KeyBindingAction } from "../../../accessibility/KeyboardShortcuts";
 import { PosthogAnalytics } from "../../../PosthogAnalytics";
@@ -100,6 +99,18 @@ export function createEditContent(
 
 interface IEditMessageComposerProps extends MatrixClientProps {
     editState: EditorStateTransfer;
+    /**
+     * Function to update the URL preview view model
+     */
+    updateUrlPreviews?: (model: EditorModel) => void;
+    /**
+     * Promise to attach URL preview bundles, this should be from attachUrlPreviews
+     */
+    attachBundles?: (content: RoomMessageEventContent) => Promise<boolean>;
+    /**
+     * Whether the list of URL has been modified, even if the text content has not been changed
+     */
+    isUrlPreviewsModified?: boolean;
     className?: string;
 }
 interface IState {
@@ -149,7 +160,7 @@ class EditMessageComposer extends React.Component<IEditMessageComposerProps, ISt
         const action = getKeyBindingsManager().getMessageComposerAction(event);
         switch (action) {
             case KeyBindingAction.SendMessage:
-                this.sendEdit();
+                void this.sendEdit();
                 event.stopPropagation();
                 event.preventDefault();
                 break;
@@ -286,7 +297,7 @@ class EditMessageComposer extends React.Component<IEditMessageComposerProps, ISt
     }
 
     private sendEdit = async (): Promise<void> => {
-        if (this.state.saveDisabled) return;
+        if (this.state.saveDisabled && !this.props.isUrlPreviewsModified) return;
 
         const editedEvent = this.props.editState.getEvent();
 
@@ -321,7 +332,8 @@ class EditMessageComposer extends React.Component<IEditMessageComposerProps, ISt
         }
 
         // If content is modified then send an updated event into the room
-        if (this.isContentModified(newContent)) {
+        // either text content or list of URL previews modified counts
+        if (this.isContentModified(newContent) || this.props.isUrlPreviewsModified) {
             const roomId = editedEvent.getRoomId()!;
             if (!containsEmote(this.model) && isSlashCommand(this.model)) {
                 const [cmd, args, commandText] = getSlashCommand(roomId, this.model);
@@ -340,6 +352,19 @@ class EditMessageComposer extends React.Component<IEditMessageComposerProps, ISt
 
                     if (cmd.category === CommandCategories.messages || cmd.category === CommandCategories.effects) {
                         editContent["m.new_content"] = content!;
+                        // Rebuild the fallback content from the command result so the raw command text is not sent
+                        const { msgtype, body, format, formatted_body } = content as RoomMessageTextEventContent;
+                        // editContent is typed as the generic event content, so narrow it to the text content type
+                        const outerContent = editContent as RoomMessageTextEventContent;
+                        outerContent.msgtype = msgtype;
+                        outerContent.body = `* ${body}`;
+                        if (format && formatted_body) {
+                            outerContent.format = format;
+                            outerContent.formatted_body = `* ${formatted_body}`;
+                        } else {
+                            delete outerContent.format;
+                            delete outerContent.formatted_body;
+                        }
                     } else {
                         shouldSend = false;
                     }
@@ -360,8 +385,17 @@ class EditMessageComposer extends React.Component<IEditMessageComposerProps, ISt
                 const event = this.props.editState.getEvent();
                 const threadId = event.threadRootId || null;
 
-                this.props.mxClient.sendMessage(roomId, threadId, editContent);
+                // the previews are read synchronously, so the editor can be closed straight away
+                // rather than making the user wait for any preview images to upload
+                const attachingPromise = this.props.attachBundles?.(editContent["m.new_content"]!);
+                this.endEdit();
+
+                // the edit was cancelled while its preview images were uploading
+                if (await attachingPromise) return;
+
+                void this.props.mxClient.sendMessage(roomId, threadId, editContent);
                 dis.dispatch({ action: "message_sent" });
+                return;
             }
         }
 
@@ -429,6 +463,8 @@ class EditMessageComposer extends React.Component<IEditMessageComposerProps, ISt
     }
 
     private onChange = (): void => {
+        this.props.updateUrlPreviews?.(this.model);
+
         if (!this.state.saveDisabled || !this.editorRef.current?.isModified()) {
             return;
         }
@@ -481,7 +517,11 @@ class EditMessageComposer extends React.Component<IEditMessageComposerProps, ISt
                     <AccessibleButton kind="secondary" onClick={this.cancelEdit}>
                         {_t("action|cancel")}
                     </AccessibleButton>
-                    <AccessibleButton kind="primary" onClick={this.sendEdit} disabled={this.state.saveDisabled}>
+                    <AccessibleButton
+                        kind="primary"
+                        onClick={this.sendEdit}
+                        disabled={this.state.saveDisabled && !this.props.isUrlPreviewsModified}
+                    >
                         {_t("action|save")}
                     </AccessibleButton>
                 </div>

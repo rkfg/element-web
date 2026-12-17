@@ -57,9 +57,16 @@ export default class ViewSource extends React.Component<IProps, IState> {
         }
 
         const isEncrypted = mxEvent.isEncrypted();
-        // @ts-ignore
-        const decryptedEventSource = mxEvent.clearEvent; // FIXME: clearEvent is private
         const originalEventSource = mxEvent.event;
+        const clearContent = mxEvent.isDecryptionFailure() ? null : mxEvent.getClearContent();
+        // Rebuild the decrypted event from the outer event and the decrypted type and content. The SDK keeps different
+        // fields for events sent from this device and events decrypted from sync, so its own copy is inconsistent.
+        const decryptedEventSource = clearContent && {
+            ...originalEventSource,
+            type: mxEvent.getType(),
+            content: clearContent,
+            state_key: mxEvent.getStateKey(),
+        };
         const copyOriginalFunc = (): string => {
             return stringify(originalEventSource);
         };
@@ -116,6 +123,7 @@ export default class ViewSource extends React.Component<IProps, IState> {
             return (
                 <MatrixClientContext.Consumer>
                     {(cli) => (
+                        // oxlint-disable-next-line react/jsx-no-constructed-context-values
                         <DevtoolsContext.Provider value={{ room: cli.getRoom(roomId)! }}>
                             <StateEventEditor onBack={this.onBack} mxEvent={mxEvent} />
                         </DevtoolsContext.Provider>
@@ -127,6 +135,7 @@ export default class ViewSource extends React.Component<IProps, IState> {
         return (
             <MatrixClientContext.Consumer>
                 {(cli) => (
+                    // oxlint-disable-next-line react/jsx-no-constructed-context-values
                     <DevtoolsContext.Provider value={{ room: cli.getRoom(roomId)! }}>
                         <TimelineEventEditor onBack={this.onBack} mxEvent={mxEvent} />
                     </DevtoolsContext.Provider>
@@ -170,7 +179,9 @@ export default class ViewSource extends React.Component<IProps, IState> {
                 {isEditing ? this.editSourceContent() : this.viewSourceContent()}
                 {!isEditing && canEdit && (
                     <div className="mx_Dialog_buttons">
-                        <button onClick={() => this.onEdit()}>{_t("action|edit")}</button>
+                        <button onClick={() => this.onEdit()} className="mx_LegacyDialogButton" type="button">
+                            {_t("action|edit")}
+                        </button>
                     </div>
                 )}
             </BaseDialog>

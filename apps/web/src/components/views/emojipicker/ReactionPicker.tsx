@@ -9,13 +9,16 @@ Please see LICENSE files in the repository root for full details.
 
 import React from "react";
 import { type MatrixEvent, EventType, RelationType, type Relations, RelationsEvent } from "matrix-js-sdk/src/matrix";
+import { type ReactionEventContent } from "matrix-js-sdk/src/types";
 
-import EmojiPicker from "./EmojiPicker";
 import { MatrixClientPeg } from "../../../MatrixClientPeg";
 import dis from "../../../dispatcher/dispatcher";
 import { Action } from "../../../dispatcher/actions";
 import RoomContext from "../../../contexts/RoomContext";
 import { type FocusComposerPayload } from "../../../dispatcher/payloads/FocusComposerPayload";
+import { type CustomEmojiItem } from "@element-hq/web-shared-components";
+import { EmojiPickerWithRecents } from "../../../emojipicker/EmojiPickerWithRecents";
+import { useCustomEmojiItems } from "../../../emojipicker/useCustomEmojiItems";
 
 interface IProps {
     mxEvent: MatrixEvent;
@@ -92,7 +95,7 @@ class ReactionPicker extends React.Component<IProps, IState> {
         if (myReactions.hasOwnProperty(reaction)) {
             if (this.props.mxEvent.isRedacted() || !this.context.canSelfRedact) return false;
 
-            MatrixClientPeg.safeGet().redactEvent(this.props.mxEvent.getRoomId()!, myReactions[reaction]);
+            void MatrixClientPeg.safeGet().redactEvent(this.props.mxEvent.getRoomId()!, myReactions[reaction]);
             dis.dispatch<FocusComposerPayload>({
                 action: Action.FocusAComposer,
                 context: this.context.timelineRenderingType,
@@ -100,7 +103,7 @@ class ReactionPicker extends React.Component<IProps, IState> {
             // Tell the emoji picker not to bump this in the more frequently used list.
             return false;
         } else {
-            MatrixClientPeg.safeGet().sendEvent(this.props.mxEvent.getRoomId()!, EventType.Reaction, {
+            void MatrixClientPeg.safeGet().sendEvent(this.props.mxEvent.getRoomId()!, EventType.Reaction, {
                 "m.relates_to": {
                     rel_type: RelationType.Annotation,
                     event_id: this.props.mxEvent.getId()!,
@@ -136,14 +139,17 @@ class ReactionPicker extends React.Component<IProps, IState> {
             });
             return false;
         } else {
-            MatrixClientPeg.safeGet().sendEvent(this.props.mxEvent.getRoomId()!, EventType.Reaction, {
+            // Custom emoji reactions carry the shortcode alongside the standard
+            // reaction content; the key is the emoji's mxc:// URL.
+            const content: ReactionEventContent & { shortcode?: string } = {
                 "m.relates_to": {
                     rel_type: RelationType.Annotation,
                     event_id: this.props.mxEvent.getId()!,
                     key: url,
                 },
                 shortcode,
-            });
+            };
+            MatrixClientPeg.safeGet().sendEvent(this.props.mxEvent.getRoomId()!, EventType.Reaction, content);
             dis.dispatch({ action: "message_sent" });
             dis.dispatch<FocusComposerPayload>({
                 action: Action.FocusAComposer,
@@ -155,8 +161,8 @@ class ReactionPicker extends React.Component<IProps, IState> {
 
     public render(): React.ReactNode {
         return (
-            <EmojiPicker
-                roomId={this.props.mxEvent.getRoomId()}
+            <ReactionEmojiPicker
+                roomId={this.props.mxEvent.getRoomId()!}
                 onChoose={this.onChoose}
                 onChooseCustomEmoji={this.onChooseCustomEmoji}
                 isEmojiDisabled={this.isEmojiDisabled}
@@ -165,6 +171,36 @@ class ReactionPicker extends React.Component<IProps, IState> {
             />
         );
     }
+}
+
+interface IReactionEmojiPickerProps {
+    roomId: string;
+    onChoose: (reaction: string) => boolean;
+    onChooseCustomEmoji: (shortcode: string, url: string) => boolean;
+    isEmojiDisabled: (unicode: string) => boolean;
+    onFinished: () => void;
+    selectedEmojis: Set<string>;
+}
+
+/**
+ * The emoji picker used for reactions, with the room's custom emoji loaded in.
+ * Split out into a component so the custom emoji hook can be used from the
+ * class-based ReactionPicker.
+ */
+function ReactionEmojiPicker(props: IReactionEmojiPickerProps): React.ReactNode {
+    const customEmojis = useCustomEmojiItems(props.roomId);
+    return (
+        <EmojiPickerWithRecents
+            onChoose={props.onChoose}
+            onChooseCustomEmoji={(emoji: CustomEmojiItem) => {
+                props.onChooseCustomEmoji(emoji.shortcode, emoji.url);
+            }}
+            customEmojis={customEmojis}
+            isEmojiDisabled={props.isEmojiDisabled}
+            onFinished={props.onFinished}
+            selectedEmojis={props.selectedEmojis}
+        />
+    );
 }
 
 export default ReactionPicker;

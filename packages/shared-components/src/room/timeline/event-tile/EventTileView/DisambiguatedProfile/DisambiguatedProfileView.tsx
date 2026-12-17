@@ -5,11 +5,12 @@
  * Please see LICENSE files in the repository root for full details.
  */
 
-import React, { type JSX, type KeyboardEventHandler, type MouseEventHandler } from "react";
+import React, { type JSX, type KeyboardEventHandler, type MouseEventHandler, type ReactNode } from "react";
 import classNames from "classnames";
 import { Text, Tooltip } from "@vector-im/compound-web";
 
 import { type ViewModel, useViewModel } from "../../../../../core/viewmodel";
+import { useEventPresentationAttributes } from "../../../EventPresentation/EventPresentationContext";
 import styles from "./DisambiguatedProfile.module.css";
 
 /**
@@ -76,6 +77,10 @@ interface DisambiguatedProfileViewProps {
      * Optional CSS class name applied to the profile container.
      */
     className?: string;
+    /**
+     * Optional decoration rendered right after the display name (e.g. a badge).
+     */
+    children?: ReactNode;
 }
 
 /**
@@ -88,10 +93,15 @@ interface DisambiguatedProfileViewProps {
  * <DisambiguatedProfileView vm={disambiguatedProfileViewModel} />
  * ```
  */
-export function DisambiguatedProfileView({ vm, className }: Readonly<DisambiguatedProfileViewProps>): JSX.Element {
+export function DisambiguatedProfileView({
+    vm,
+    className,
+    children,
+}: Readonly<DisambiguatedProfileViewProps>): JSX.Element {
+    const eventPresentationAttributes = useEventPresentationAttributes();
     const { displayName, colorClass, displayIdentifier, title, emphasizeDisplayName, userStatus } = useViewModel(vm);
 
-    const userStatusEmoji = userStatus && [...new Intl.Segmenter().segment(userStatus.emoji)][0]?.segment;
+    const userStatusEmoji = userStatus && userStatus.emoji;
 
     const displayNameClasses = classNames(colorClass, {
         [styles.disambiguatedProfile_displayName]: emphasizeDisplayName,
@@ -116,22 +126,28 @@ export function DisambiguatedProfileView({ vm, className }: Readonly<Disambiguat
             onKeyDown={handleKeyDown}
             role={vm.onClick ? "button" : undefined}
             tabIndex={vm.onClick ? 0 : undefined}
+            {...eventPresentationAttributes}
         >
             <span className={displayNameClasses} dir="auto">
                 {displayName}
             </span>
+            {children && <span className={styles.decoration}>{children}</span>}
+            {userStatus && (
+                <Tooltip description={userStatus.text} maxWidth="30ch" maxLines={1}>
+                    <Text
+                        as="span"
+                        size="md"
+                        className={classNames("mx_DisambiguatedProfile_userStatus", styles.userStatus)}
+                    >
+                        {userStatusEmoji}
+                    </Text>
+                </Tooltip>
+            )}
             {/* mx_DisambiguatedProfile_mxid is required for PCSS selectors like .mx_MemberTileView .mx_DisambiguatedProfile_mxid */}
             {displayIdentifier && (
                 <span className={classNames("mx_DisambiguatedProfile_mxid", styles.disambiguatedProfile_mxid)}>
                     {displayIdentifier}
                 </span>
-            )}
-            {userStatus && (
-                <Tooltip description={userStatus.text}>
-                    <Text as="span" size="md" className={styles.userStatus}>
-                        {userStatusEmoji}
-                    </Text>
-                </Tooltip>
             )}
         </div>
     );

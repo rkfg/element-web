@@ -6,7 +6,7 @@ SPDX-License-Identifier: AGPL-3.0-only OR GPL-3.0-only OR LicenseRef-Element-Com
 Please see LICENSE files in the repository root for full details.
 */
 
-import { useCallback, useContext, useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import {
     ClientEvent,
     type IMyDevice,
@@ -16,7 +16,6 @@ import {
     type MatrixEvent,
     PUSHER_DEVICE_ID,
     PUSHER_ENABLED,
-    UNSTABLE_MSC3852_LAST_SEEN_UA,
     type MatrixError,
     type LocalNotificationSettings,
 } from "matrix-js-sdk/src/matrix";
@@ -27,9 +26,7 @@ import { _t } from "../../../../languageHandler";
 import { getDeviceClientInformation, pruneClientInformation } from "../../../../utils/device/clientInformation";
 import { type DevicesDictionary, type ExtendedDevice, type ExtendedDeviceAppInfo } from "./types";
 import { useEventEmitter } from "../../../../hooks/useEventEmitter";
-import { parseUserAgent } from "../../../../utils/device/parseUserAgent";
 import { isDeviceVerified } from "../../../../utils/device/isDeviceVerified";
-import { SDKContext } from "../../../../contexts/SDKContext";
 
 const parseDeviceExtendedInformation = (matrixClient: MatrixClient, device: IMyDevice): ExtendedDeviceAppInfo => {
     const { name, version, url } = getDeviceClientInformation(matrixClient, device.device_id);
@@ -56,7 +53,6 @@ export async function fetchExtendedDeviceInformation(matrixClient: MatrixClient)
             ...device,
             isVerified: await isDeviceVerified(matrixClient, device.device_id),
             ...parseDeviceExtendedInformation(matrixClient, device),
-            ...parseUserAgent(device[UNSTABLE_MSC3852_LAST_SEEN_UA.name]),
         };
     }
     return devicesDict;
@@ -68,7 +64,14 @@ export enum OwnDevicesError {
 }
 export type DevicesState = {
     devices: DevicesDictionary;
-    dehydratedDeviceId?: string;
+    /**
+     * The ID of the dehydrated device.
+     *
+     * undefined = still checking for a dehydrated device
+     * null = there is no dehydrated device
+     * string = there is a dehydrated device with this ID
+     */
+    dehydratedDeviceId: string | null | undefined;
     pushers: IPusher[];
     localNotificationSettings: Map<string, LocalNotificationSettings>;
     currentDeviceId: string;
@@ -81,10 +84,7 @@ export type DevicesState = {
     error?: OwnDevicesError;
     supportsMSC3881?: boolean | undefined;
 };
-export const useOwnDevices = (): DevicesState => {
-    const sdkContext = useContext(SDKContext);
-    const matrixClient = sdkContext.client!;
-
+export const useOwnDevices = (matrixClient: MatrixClient): DevicesState => {
     const currentDeviceId = matrixClient.getDeviceId()!;
     const userId = matrixClient.getSafeUserId();
 
@@ -100,7 +100,7 @@ export const useOwnDevices = (): DevicesState => {
     const [error, setError] = useState<OwnDevicesError>();
 
     useEffect(() => {
-        matrixClient.doesServerSupportUnstableFeature("org.matrix.msc3881").then((hasSupport) => {
+        void matrixClient.doesServerSupportUnstableFeature("org.matrix.msc3881").then((hasSupport) => {
             setSupportsMSC3881(hasSupport);
         });
     }, [matrixClient]);
@@ -137,7 +137,7 @@ export const useOwnDevices = (): DevicesState => {
             // indicate that the user is using a dehydrated device).  If the user has
             // more than one, that is anomalous, and we show all the devices so that
             // nothing is hidden.
-            setDehydratedDeviceId(dehydratedDeviceIds.length == 1 ? dehydratedDeviceIds[0] : undefined);
+            setDehydratedDeviceId(dehydratedDeviceIds.length == 1 ? dehydratedDeviceIds[0] : null);
 
             setIsLoadingDeviceList(false);
         } catch (error) {
@@ -153,7 +153,7 @@ export const useOwnDevices = (): DevicesState => {
     }, [matrixClient]);
 
     useEffect(() => {
-        refreshDevices();
+        void refreshDevices();
     }, [refreshDevices]);
 
     useEffect(() => {
@@ -167,7 +167,7 @@ export const useOwnDevices = (): DevicesState => {
 
     useEventEmitter(matrixClient, CryptoEvent.DevicesUpdated, (users: string[]): void => {
         if (users.includes(userId)) {
-            refreshDevices();
+            void refreshDevices();
         }
     });
 

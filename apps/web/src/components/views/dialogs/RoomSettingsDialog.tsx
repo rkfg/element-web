@@ -42,25 +42,17 @@ import { type NonEmptyArray } from "../../../@types/common";
 import { PollHistoryTab } from "../settings/tabs/room/PollHistoryTab";
 import ErrorBoundary from "../elements/ErrorBoundary";
 import { PeopleRoomSettingsTab } from "../settings/tabs/room/PeopleRoomSettingsTab";
-import { SDKContext, type SdkContextClass } from "../../../contexts/SDKContext";
-
-export const enum RoomSettingsTab {
-    General = "ROOM_GENERAL_TAB",
-    People = "ROOM_PEOPLE_TAB",
-    Voip = "ROOM_VOIP_TAB",
-    Security = "ROOM_SECURITY_TAB",
-    Roles = "ROOM_ROLES_TAB",
-    Notifications = "ROOM_NOTIFICATIONS_TAB",
-    Bridges = "ROOM_BRIDGES_TAB",
-    Advanced = "ROOM_ADVANCED_TAB",
-    PollHistory = "ROOM_POLL_HISTORY_TAB",
-}
+import { SDKContext } from "../../../contexts/SDKContext";
+import { type SDKContextClass } from "../../../contexts/SDKContextClass";
+import { RoomSettingsTab } from "./RoomSettingsDialog-tab.ts";
+import SdkConfig from "../../../SdkConfig";
+import { isKnockJoinRule } from "../../../utils/room/isKnockJoinRule";
 
 interface IProps {
     roomId: string;
     onFinished: (success?: boolean) => void;
     initialTabId?: RoomSettingsTab;
-    sdkContext: SdkContextClass;
+    sdkContext: SDKContextClass;
 }
 
 interface IState {
@@ -147,7 +139,7 @@ class RoomSettingsDialog extends React.Component<IProps, IState> {
                 "RoomSettingsGeneral",
             ),
         );
-        if (SettingsStore.getValue("feature_ask_to_join") && this.state.room.getJoinRule() === "knock") {
+        if (SettingsStore.getValue("feature_ask_to_join") && isKnockJoinRule(this.state.room.getJoinRule())) {
             tabs.push(
                 new Tab(
                     RoomSettingsTab.People,
@@ -157,7 +149,7 @@ class RoomSettingsDialog extends React.Component<IProps, IState> {
                 ),
             );
         }
-        if (SettingsStore.getValue("feature_group_calls")) {
+        if (!SdkConfig.get("element_call").disable) {
             tabs.push(
                 new Tab(
                     RoomSettingsTab.Voip,

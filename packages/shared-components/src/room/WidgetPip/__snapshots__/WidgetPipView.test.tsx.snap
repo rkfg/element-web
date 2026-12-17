@@ -10,7 +10,7 @@ exports[`WidgetPipView > detects back click action 1`] = `
       class="WidgetPipView-module_header"
     >
       <button
-        aria-labelledby="_r_6_"
+        aria-labelledby="react-use-id-1"
         class="_icon-button_1215g_8"
         data-kind="secondary"
         data-testid="base-card-back-button"
@@ -19,7 +19,7 @@ exports[`WidgetPipView > detects back click action 1`] = `
         tabindex="0"
       >
         <div
-          class="_indicator-icon_147l5_17"
+          class="_indicator-icon_j097f_17"
           style="--cpd-icon-button-size: 100%;"
         >
           <svg
@@ -36,9 +36,14 @@ exports[`WidgetPipView > detects back click action 1`] = `
         </div>
       </button>
       <div
+        class="WidgetPipView-module_avatar"
         style="width: 20px; height: 20px; border-radius: 50%; background-color: grey;"
       />
-      Room Name
+      <span
+        class="WidgetPipView-module_name"
+      >
+        Room Name
+      </span>
     </div>
     <div
       class="WidgetPipView-module_roundedCornerContainer"
@@ -61,7 +66,7 @@ exports[`WidgetPipView > detects double click triggers back 1`] = `
       class="WidgetPipView-module_header"
     >
       <button
-        aria-labelledby="_r_c_"
+        aria-labelledby="react-use-id-1"
         class="_icon-button_1215g_8"
         data-kind="secondary"
         data-testid="base-card-back-button"
@@ -70,7 +75,7 @@ exports[`WidgetPipView > detects double click triggers back 1`] = `
         tabindex="0"
       >
         <div
-          class="_indicator-icon_147l5_17"
+          class="_indicator-icon_j097f_17"
           style="--cpd-icon-button-size: 100%;"
         >
           <svg
@@ -87,9 +92,14 @@ exports[`WidgetPipView > detects double click triggers back 1`] = `
         </div>
       </button>
       <div
+        class="WidgetPipView-module_avatar"
         style="width: 20px; height: 20px; border-radius: 50%; background-color: grey;"
       />
-      Room Name
+      <span
+        class="WidgetPipView-module_name"
+      >
+        Room Name
+      </span>
     </div>
     <div
       class="WidgetPipView-module_roundedCornerContainer"
@@ -112,7 +122,7 @@ exports[`WidgetPipView > detects on mouse down for drag 1`] = `
       class="WidgetPipView-module_header"
     >
       <button
-        aria-labelledby="_r_i_"
+        aria-labelledby="react-use-id-1"
         class="_icon-button_1215g_8"
         data-kind="secondary"
         data-testid="base-card-back-button"
@@ -121,7 +131,7 @@ exports[`WidgetPipView > detects on mouse down for drag 1`] = `
         tabindex="0"
       >
         <div
-          class="_indicator-icon_147l5_17"
+          class="_indicator-icon_j097f_17"
           style="--cpd-icon-button-size: 100%;"
         >
           <svg
@@ -138,9 +148,14 @@ exports[`WidgetPipView > detects on mouse down for drag 1`] = `
         </div>
       </button>
       <div
+        class="WidgetPipView-module_avatar"
         style="width: 20px; height: 20px; border-radius: 50%; background-color: grey;"
       />
-      Room Name
+      <span
+        class="WidgetPipView-module_name"
+      >
+        Room Name
+      </span>
     </div>
     <div
       class="WidgetPipView-module_roundedCornerContainer"
@@ -153,7 +168,7 @@ exports[`WidgetPipView > detects on mouse down for drag 1`] = `
 </div>
 `;
 
-exports[`WidgetPipView > renders with gray widget 1`] = `
+exports[`WidgetPipView > renders 1`] = `
 <div>
   <div
     class="WidgetPipView-module_container"
@@ -163,7 +178,7 @@ exports[`WidgetPipView > renders with gray widget 1`] = `
       class="WidgetPipView-module_header"
     >
       <button
-        aria-labelledby="_r_0_"
+        aria-labelledby="react-use-id-1"
         class="_icon-button_1215g_8"
         data-kind="secondary"
         data-testid="base-card-back-button"
@@ -172,7 +187,7 @@ exports[`WidgetPipView > renders with gray widget 1`] = `
         tabindex="0"
       >
         <div
-          class="_indicator-icon_147l5_17"
+          class="_indicator-icon_j097f_17"
           style="--cpd-icon-button-size: 100%;"
         >
           <svg
@@ -189,9 +204,14 @@ exports[`WidgetPipView > renders with gray widget 1`] = `
         </div>
       </button>
       <div
+        class="WidgetPipView-module_avatar"
         style="width: 20px; height: 20px; border-radius: 50%; background-color: grey;"
       />
-      Room Name
+      <span
+        class="WidgetPipView-module_name"
+      >
+        Room Name
+      </span>
     </div>
     <div
       class="WidgetPipView-module_roundedCornerContainer"

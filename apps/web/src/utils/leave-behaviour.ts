@@ -16,7 +16,6 @@ import Spinner from "../components/views/elements/Spinner";
 import { _t } from "../languageHandler";
 import ErrorDialog from "../components/views/dialogs/ErrorDialog";
 import { isMetaSpace } from "../stores/spaces";
-import SpaceStore from "../stores/spaces/SpaceStore";
 import dis from "../dispatcher/dispatcher";
 import { type ViewRoomPayload } from "../dispatcher/payloads/ViewRoomPayload";
 import { Action } from "../dispatcher/actions";
@@ -24,10 +23,8 @@ import { type ViewHomePagePayload } from "../dispatcher/payloads/ViewHomePagePay
 import LeaveSpaceDialog from "../components/views/dialogs/LeaveSpaceDialog";
 import { type AfterLeaveRoomPayload } from "../dispatcher/payloads/AfterLeaveRoomPayload";
 import { bulkSpaceBehaviour } from "./space";
-import { SdkContextClass } from "../contexts/SDKContext";
-import SettingsStore from "../settings/SettingsStore";
+import { SDKContextClass } from "../contexts/SDKContextClass";
 import { CallStore } from "../stores/CallStore";
-import LegacyCallHandler from "../LegacyCallHandler";
 
 export async function leaveRoomBehaviour(
     matrixClient: MatrixClient,
@@ -41,11 +38,7 @@ export async function leaveRoomBehaviour(
     }
 
     let leavingAllVersions = true;
-    const history = matrixClient.getRoomUpgradeHistory(
-        roomId,
-        true,
-        SettingsStore.getValue("feature_dynamic_room_predecessors"),
-    );
+    const history = matrixClient.getRoomUpgradeHistory(roomId, true);
     if (history && history.length > 0) {
         const currentRoom = history[history.length - 1];
         if (currentRoom.roomId !== roomId) {
@@ -64,7 +57,7 @@ export async function leaveRoomBehaviour(
 
     // attempt to hang up legacy based calls
     try {
-        LegacyCallHandler.instance.hangupOrReject(roomId);
+        SDKContextClass.instance.legacyCallHandler.hangupOrReject(roomId);
     } catch (e) {
         logger.warn("Failed to hangup call before leaving room: ", e);
     }
@@ -161,16 +154,16 @@ export async function leaveRoomBehaviour(
         return;
     }
 
-    if (SdkContextClass.instance.roomViewStore.getRoomId() === roomId) {
+    if (SDKContextClass.instance.roomViewStore.getRoomId() === roomId) {
         // We were viewing the room that was just left. In order to avoid
         // accidentally viewing the next room in the list and clearing its
         // notifications, switch to a neutral ground such as the home page or
         // space landing page.
-        if (isMetaSpace(SpaceStore.instance.activeSpace)) {
+        if (isMetaSpace(SDKContextClass.instance.spaceStore.activeSpace)) {
             dis.dispatch<ViewHomePagePayload>({ action: Action.ViewHomePage });
-        } else if (SpaceStore.instance.activeSpace === roomId) {
+        } else if (SDKContextClass.instance.spaceStore.activeSpace === roomId) {
             // View the parent space, if there is one
-            const parent = SpaceStore.instance.getCanonicalParent(roomId);
+            const parent = SDKContextClass.instance.spaceStore.getCanonicalParent(roomId);
             if (parent !== null) {
                 dis.dispatch<ViewRoomPayload>({
                     action: Action.ViewRoom,
@@ -183,7 +176,7 @@ export async function leaveRoomBehaviour(
         } else {
             dis.dispatch<ViewRoomPayload>({
                 action: Action.ViewRoom,
-                room_id: SpaceStore.instance.activeSpace,
+                room_id: SDKContextClass.instance.spaceStore.activeSpace,
                 metricsTrigger: undefined, // other
             });
         }
@@ -198,7 +191,7 @@ export const leaveSpace = (space: Room): void => {
         },
         "mx_LeaveSpaceDialog_wrapper",
     );
-    finished.then(async ([leave, rooms]) => {
+    void finished.then(async ([leave, rooms]) => {
         if (!leave) return;
         await bulkSpaceBehaviour(space, rooms!, (room) => leaveRoomBehaviour(space.client, room.roomId));
 

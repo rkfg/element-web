@@ -17,7 +17,7 @@ import { AsyncStoreWithClient } from "./AsyncStoreWithClient";
 import defaultDispatcher from "../dispatcher/dispatcher";
 import type { ActionPayload } from "../dispatcher/payloads";
 import { Action } from "../dispatcher/actions";
-import type { CustomEmojiItem, CustomEmojiPack, PackContent, PackImages } from "../customisations/CustomEmoji";
+import type { CustomEmojiItem, CustomEmojiPack, ImageUsage, PackContent, PackImages } from "../customisations/CustomEmoji";
 
 const ACCOUNT_DATA_USER_EMOJI_TYPE = "im.ponies.user_emotes";
 const ACCOUNT_DATA_GLOBAL_EMOJI_TYPE = "im.ponies.emote_rooms";
@@ -157,7 +157,7 @@ export class CustomEmojiStore extends AsyncStoreWithClient<Record<string, Custom
                     shortcode,
                     url: (image as { url: string }).url,
                     body: (image as { body?: string }).body,
-                    usage: (image as { usage?: string[] }).usage,
+                    usage: (image as { usage?: ImageUsage[] }).usage,
                 });
             }
         }
